@@ -43,7 +43,7 @@ func TestZedSSHRefusesInvalidArguments(t *testing.T) {
 }
 
 func TestZedSSHURL(t *testing.T) {
-	assert.Equal(t, "zed://ssh/crannog-1/work/a%23b/c%3Fd", zedSSHURL("crannog-1", "/work/a#b/c?d"))
+	assert.Equal(t, "zed://ssh/crannog-1/work/a%23b/c%3Fd", ZedSSHURL("crannog-1", "/work/a#b/c?d"))
 }
 
 func TestWeb(t *testing.T) {

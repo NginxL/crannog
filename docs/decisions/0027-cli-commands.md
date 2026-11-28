@@ -26,8 +26,8 @@ the state, it does without a command.
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
-  | `crannog open [branch]` | Opens the running crannog of `branch` in the browser |
-  | `crannog open [branch] --zed` | Opens the repository in the running crannog of `branch` in Zed |
+  | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
+  | `crannog open [branch] -z [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
   | `crannog preset add [name]` | Saves the repository's `.crannog/` as a user preset |
   | `crannog preset list` | Lists all presets, bundled and user |
@@ -62,10 +62,11 @@ the state, it does without a command.
   macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
   address on its internal network, which the Mac reaches (`https://`, or
   `http://` with `--insecure`, `--port` for another port), or in Zed with
-  `--zed` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`). Before
-  the browser opens, crannog checks that something accepts a TCP
+  `--zed`/`-z` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`).
+  Before the browser opens, crannog checks that something accepts a TCP
   connection there and fails otherwise; the server is the setup's
-  business. Tools without such a URL are connected by hand with
+  business. `open` prints the URL; `--copy`/`-c` copies it instead of
+  opening it, after the same checks. Tools without such a URL are connected by hand with
   `ssh --host`. There are no commands to close a tool: that is done in
   the tool.
 - **`stop`** asks nothing. Stopping a crannog after its last session stays

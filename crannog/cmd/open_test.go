@@ -24,3 +24,16 @@ func TestOpenFlags(t *testing.T) {
 		})
 	}
 }
+
+// -cz sets --copy and --zed.
+func TestOpenShorthands(t *testing.T) {
+	assert.NoError(t, openCmd.ParseFlags([]string{"-cz"}))
+	t.Cleanup(func() {
+		openZed, openCopy = false, false
+		for _, c := range []string{"zed", "copy"} {
+			openCmd.Flags().Lookup(c).Changed = false
+		}
+	})
+	assert.True(t, openCopy)
+	assert.True(t, openZed)
+}

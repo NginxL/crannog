@@ -65,16 +65,16 @@ func (Opener) ZedSSH(host, dir string) error {
 	if !path.IsAbs(dir) {
 		return fmt.Errorf("not an absolute path: %q", dir)
 	}
-	u := zedSSHURL(host, dir)
+	u := ZedSSHURL(host, dir)
 	if err := run(u); err != nil {
 		return fmt.Errorf("%w (is Zed installed?)", err)
 	}
 	return nil
 }
 
-// zedSSHURL returns Zed's URL for dir on host, zed://ssh/<host><dir>.
+// ZedSSHURL returns Zed's URL for dir on host, zed://ssh/<host><dir>.
 // Zed decodes the path, so a space or # in it is escaped.
-func zedSSHURL(host, dir string) string {
+func ZedSSHURL(host, dir string) string {
 	return (&url.URL{Scheme: "zed", Host: "ssh", Path: "/" + host + dir}).String()
 }
 

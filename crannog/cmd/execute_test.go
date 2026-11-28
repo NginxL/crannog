@@ -14,9 +14,9 @@ func execute(t *testing.T, args ...string) error {
 		rootCmd.SetOut(nil)
 		rootCmd.SetErr(nil)
 		rootCmd.SetArgs(nil)
-		openZed, openInsecure, openPort = false, false, 0
+		openZed, openInsecure, openPort, openCopy = false, false, 0, false
 		sshHost, sshPath, sshHostPath, sshCopy = false, false, false, false
-		for _, c := range []string{"zed", "insecure", "port"} {
+		for _, c := range []string{"zed", "insecure", "port", "copy"} {
 			openCmd.Flags().Lookup(c).Changed = false
 		}
 		for _, c := range []string{"host", "path", "hostpath", "copy"} {

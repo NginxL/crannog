@@ -13,8 +13,8 @@ with `--zed` the repository in it in Zed, as a remote project over the
 ## Usage
 
 ```sh
-crannog open [branch] [--insecure] [--port <port>]
-crannog open [branch] --zed
+crannog open [branch] [--insecure] [--port <port>] [-c]
+crannog open [branch] -z [-c]
 ```
 
 `branch` defaults to the checked-out branch and completes to the start
@@ -25,9 +25,12 @@ crannog checkout -d
 crannog open                          # https://<address>
 crannog open --insecure --port 8080   # http://<address>:8080
 crannog open feature/x --zed
+crannog open -cz                      # copies zed://ssh/… instead
 ```
 
-Which server answers in the crannog is up to its setup. `--zed` needs the
+crannog prints the URL it opens. `--copy` (`-c`) copies it to the
+clipboard instead of opening it, after the same checks. Which server
+answers in the crannog is up to its setup. `--zed` (`-z`) needs the
 `Include` of the SSH causeway in `~/.ssh/config`. Close the browser tab or
 the project in Zed; there is no command for it.
 
@@ -72,18 +75,22 @@ add what the proxy's log shows.
      port (443, 80 with `--insecure`, or `--port`) within 2 seconds,
      without sending anything. Otherwise it fails with `nothing answers on
      <url>` and opens nothing.
-  4. Runs `/usr/bin/open <url>`: `https://<address>`, `http://` with
-     `--insecure`, `:<port>` with `--port`.
+  4. Prints the URL, `https://<address>`, `http://` with `--insecure`,
+     `:<port>` with `--port`, and runs `/usr/bin/open <url>`.
 - **Zed:**
   1. The same checks as `crannog ssh`, with the same messages: the
      crannog exists and runs, its Host block exists, and `ssh -G` shows
      crannog's `ProxyCommand` for its host.
-  2. Runs `/usr/bin/open zed://ssh/<host><path>`, with the path of the
-     repository in the crannog escaped for the URL (Zed decodes it).
+  2. Prints `zed://ssh/<host><path>`, with the path of the repository in
+     the crannog escaped for the URL (Zed decodes it), and runs
+     `/usr/bin/open` with it.
      macOS hands the URL to Zed, starting it if needed; Zed connects with
      the system `ssh` and your SSH configuration. Zed's own command line
      tool `zed` cannot be used: it starts Zed in a way that fails in any
      sandbox, Seatbelt too.
+- **`--copy`** replaces only the last step: instead of running `open`,
+  crannog puts the printed URL, without the newline, on the clipboard
+  with `/usr/bin/pbcopy`. All checks stay.
 - If `open` fails, e.g. without Zed, the error names the URL and `open`'s
   message.
 - `--zed` with `--insecure` or `--port`, and a port outside 1–65535, are
