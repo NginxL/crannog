@@ -64,22 +64,12 @@ func (m *Manager) OpenZed(branchArg string) error {
 	return m.Opener.ZedSSH(t.names.Container, m.Repo.PathInCrannog())
 }
 
-// SSHHost returns the SSH host of the crannog of a start branch. The
-// crannog need not run.
-func (m *Manager) SSHHost(branchArg string) (string, error) {
+// SSHAddress returns the SSH host of the crannog of a start branch and
+// the path of the repository in it. The crannog need not run.
+func (m *Manager) SSHAddress(branchArg string) (host, dir string, err error) {
 	t, err := m.crannogOf(branchArg)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	return t.names.Container, nil
-}
-
-// SSHPath returns <host>:<path of the repository in the crannog>, as scp,
-// rsync and sftp take it. The crannog need not run.
-func (m *Manager) SSHPath(branchArg string) (string, error) {
-	host, err := m.SSHHost(branchArg)
-	if err != nil {
-		return "", err
-	}
-	return host + ":" + m.Repo.PathInCrannog(), nil
+	return t.names.Container, m.Repo.PathInCrannog(), nil
 }

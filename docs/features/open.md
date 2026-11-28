@@ -49,8 +49,8 @@ Zed takes the settings of a remote project from the entry of its host in
 }
 ```
 
-`host` is what `crannog ssh --host` prints, the path what follows the
-colon in `crannog ssh --path`. With `projects` the crannog is in Zed's
+`host` is what `crannog ssh --host` prints, the path what
+`crannog ssh --path` prints. With `projects` the crannog is in Zed's
 list of remote projects too.
 
 `upload_binary_over_ssh` makes Zed download its server on the Mac and

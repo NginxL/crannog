@@ -7,18 +7,31 @@ import (
 )
 
 // Flags of ssh that do not go together fail before anything runs.
-func TestSSHFlags(t *testing.T) {
-	tests := []struct {
-		args []string
-		want string
-	}{
-		{[]string{"ssh", "--host", "--path"}, "[host path] were all set"},
-		{[]string{"ssh", "--host", "--", "ls"}, "--host and --path take no command after --"},
-		{[]string{"ssh", "main", "--path", "--", "ls"}, "--host and --path take no command after --"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.want, func(t *testing.T) {
-			assert.ErrorContains(t, execute(t, tt.args...), tt.want)
-		})
-	}
+func TestCheckSSHFlags(t *testing.T) {
+	assert.NoError(t, checkSSHFlags(false, false, []string{"ls"}))
+	assert.NoError(t, checkSSHFlags(true, true, nil))
+	assert.EqualError(t, checkSSHFlags(true, false, []string{"ls"}), "--host, --path and --hostpath take no command after --")
+	assert.EqualError(t, checkSSHFlags(false, true, nil), "--copy needs --host, --path or --hostpath")
+	assert.EqualError(t, execute(t, "ssh", "--copy"), "--copy needs --host, --path or --hostpath", "checked before anything runs")
+}
+
+// -H, -p and both together, -Hp or --hostpath, print host, path and
+// <host>:<path>.
+func TestSSHAddress(t *testing.T) {
+	assert.Equal(t, "crannog-1", sshAddress("crannog-1", "/work/a", true, false))
+	assert.Equal(t, "/work/a", sshAddress("crannog-1", "/work/a", false, true))
+	assert.Equal(t, "crannog-1:/work/a", sshAddress("crannog-1", "/work/a", true, true))
+}
+
+// -Hp sets both flags, like --host --path; -h stays help.
+func TestSSHShorthands(t *testing.T) {
+	assert.NoError(t, sshCmd.ParseFlags([]string{"-Hp"}))
+	t.Cleanup(func() {
+		sshHost, sshPath = false, false
+		sshCmd.Flags().Lookup("host").Changed = false
+		sshCmd.Flags().Lookup("path").Changed = false
+	})
+	assert.True(t, sshHost)
+	assert.True(t, sshPath)
+	assert.Equal(t, "help", sshCmd.Flags().ShorthandLookup("h").Name)
 }

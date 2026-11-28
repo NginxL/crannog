@@ -73,7 +73,7 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog destroy [branch]` | Destroys the crannog after a confirmation |
 | `crannog list` | Lists the repository's crannogs |
 | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
-| `crannog ssh [branch] --host` / `--path` | Prints the crannog's SSH host, or `<host>:<path>` for scp |
+| `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `--copy` copies it |
 | `crannog open [branch]` | Opens a running crannog in the browser (`--insecure`, `--port`) |
 | `crannog open [branch] --zed` | Opens a running crannog in Zed |
 | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
@@ -101,7 +101,7 @@ the host `crannog ssh --host` prints:
 crannog checkout -d
 crannog ssh
 crannog open --zed
-scp notes.txt "$(crannog ssh --path)/"
+scp notes.txt "$(crannog ssh -Hp)/"
 ```
 
 `crannog open` opens a server in the crannog in your browser, at the

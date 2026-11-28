@@ -268,7 +268,14 @@ check "crannog ssh to a stopped crannog fails and names checkout -d" ok has 'cra
 check "crannog open --zed to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open --zed
 check "crannog open to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open
 check "crannog ssh --host prints the host of a stopped crannog" ok has "^$SSH_HOST\$" cn ssh --host
-check "crannog ssh --path prints host and repository path" ok has "^$SSH_HOST:$REPO_IN\$" cn ssh --path
+check "crannog ssh -p prints the repository path" ok has "^$REPO_IN\$" cn ssh -p
+check "crannog ssh -Hp prints host and path" ok has "^$SSH_HOST:$REPO_IN\$" cn ssh -Hp
+check "crannog ssh --hostpath prints host and path" ok has "^$SSH_HOST:$REPO_IN\$" cn ssh --hostpath
+# --copy replaces the clipboard: keep the user's and put it back.
+CLIPBOARD="$(pbpaste 2>/dev/null || true)"
+copied_host() { cn ssh -H --copy >/dev/null && [ "$(pbpaste)" = "$SSH_HOST" ]; }
+check "crannog ssh -H --copy copies the host to the clipboard" ok copied_host
+printf '%s' "$CLIPBOARD" | pbcopy
 check "checkout -d starts the crannog" ok cn checkout -d
 check "crannog open fails if nothing answers, and names the URL" ok has 'nothing answers on https://[0-9.]*$' cn open
 check "crannog open --insecure --port names its URL" ok has 'nothing answers on http://[0-9.]*:8000$' cn open --insecure --port 8000

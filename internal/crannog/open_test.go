@@ -61,19 +61,15 @@ func TestOpenZed(t *testing.T) {
 }
 
 // crannog ssh --host and --path print, for a crannog that need not run.
-func TestSSHHostAndPath(t *testing.T) {
+func TestSSHAddress(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.m.SSHHost("")
-	assert.EqualError(t, err, "there is no crannog for main")
-	_, err = f.m.SSHPath("")
+	_, _, err := f.m.SSHAddress("")
 	assert.EqualError(t, err, "there is no crannog for main")
 
 	tg := f.existing("main", defaultSetup(t))
-	host, err := f.m.SSHHost("")
+	host, dir, err := f.m.SSHAddress("main")
 	require.NoError(t, err)
 	assert.Equal(t, tg.names.Container, host)
-	p, err := f.m.SSHPath("main")
-	require.NoError(t, err)
-	assert.Equal(t, tg.names.Container+":"+f.m.Repo.PathInCrannog(), p)
+	assert.Equal(t, f.m.Repo.PathInCrannog(), dir)
 	assert.Empty(t, f.rt.calls, "asks nothing of the runtime")
 }

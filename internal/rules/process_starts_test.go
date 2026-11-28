@@ -34,6 +34,7 @@ var allowedProcesses = map[string]string{
 	"internal/openssh/openssh.go os/exec":               "runs ssh -G",
 	"internal/openssh/openssh.go syscall.Exec":          "replaces crannog ssh with ssh",
 	"internal/open/open.go os/exec":                     "runs open with crannog's URLs",
+	"internal/pbcopy/pbcopy.go os/exec":                 "runs pbcopy for crannog ssh --copy",
 	"internal/tcpcheck/tcpcheck.go net":                 "checks that a server in a crannog accepts connections",
 	// Tests.
 	"internal/testgit/testgit.go os/exec":      "runs git below the temporary directory",

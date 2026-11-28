@@ -50,14 +50,17 @@ crannog ssh
 crannog ssh feature/x -- npm test
 ```
 
-For other tools and scripts, `--host` prints the crannog's SSH host and
-`--path` prints `<host>:<path of the repository in the crannog>`, as scp,
-rsync and sftp take it:
+For other tools and scripts, `--host` (`-H`) prints the crannog's SSH
+host and `--path` (`-p`) the path of the repository in the crannog. Both
+together, `-Hp` or `--hostpath`, print `<host>:<path>`, as scp, rsync and
+sftp take it. `--copy` also copies what is printed to the clipboard:
 
 ```sh
-crannog ssh --host                          # crannog-1a2b3c4d-main-3f2a1b0c
-scp notes.txt "$(crannog ssh --path)/"
-rsync -a "$(crannog ssh feature/x --path)/build/" ./build/
+crannog ssh -H                          # crannog-1a2b3c4d-main-3f2a1b0c
+crannog ssh -p                          # /work/Users/me/code/my-app
+crannog ssh -Hp --copy                  # crannog-1a2b3c4d-main-3f2a1b0c:/work/Users/me/code/my-app
+scp notes.txt "$(crannog ssh -Hp)/"
+rsync -a "$(crannog ssh feature/x --hostpath)/build/" ./build/
 ```
 
 ### Zed
@@ -69,7 +72,7 @@ rsync -a "$(crannog ssh feature/x --path)/build/" ./build/
 
 Connect with JetBrains Gateway (or the Toolbox App): a new SSH connection
 to the host from `crannog ssh --host`, user `agent`, then the IDE and the
-project directory, the part after the colon of `crannog ssh --path`.
+project directory from `crannog ssh --path`.
 Gateway reads the Host block through `ssh -G` and checks the host key in
 the crannog's `known_hosts`. It installs the IDE in the crannog (in the
 container's file system: a rebuild removes it) and downloads its client on
@@ -148,9 +151,11 @@ The server runs until the crannog stops. Add the host in Rex with
      `--`, each argument quoted for the shell, like a session's. A
      control socket from your SSH configuration could not be created in
      Seatbelt, hence `ControlPath=none`. ssh's exit code is crannog's.
-- **`crannog ssh --host` and `--path`** print to stdout and only fail if
-  the branch has no crannog: it need not run, and the SSH configuration is
-  not checked. They take no command after `--` and not both at once.
+- **`crannog ssh --host`, `--path` and `--hostpath`** print to stdout and
+  only fail if the branch has no crannog: it need not run, and the SSH
+  configuration is not checked. They take no command after `--`.
+  `--copy` puts the printed text, without the newline, on the clipboard
+  with `/usr/bin/pbcopy`; without one of them it is an error.
 - **Not a session:** connections do not count in `crannog list` and do
   not keep the crannog running. They end when the crannog stops: after
   its last session, with `crannog stop`, a rebuild or `destroy`.
