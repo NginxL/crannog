@@ -274,7 +274,9 @@ check "crannog ssh --hostpath prints host and path" ok has "^$SSH_HOST:$REPO_IN\
 # --copy replaces the clipboard: keep the user's and put it back.
 CLIPBOARD="$(pbpaste 2>/dev/null || true)"
 copied_host() { cn ssh -H --copy >/dev/null && [ "$(pbpaste)" = "$SSH_HOST" ]; }
+copied_hostpath() { cn ssh -cHp >/dev/null && [ "$(pbpaste)" = "$SSH_HOST:$REPO_IN" ]; }
 check "crannog ssh -H --copy copies the host to the clipboard" ok copied_host
+check "crannog ssh -cHp copies host and path to the clipboard" ok copied_hostpath
 printf '%s' "$CLIPBOARD" | pbcopy
 check "checkout -d starts the crannog" ok cn checkout -d
 check "crannog open fails if nothing answers, and names the URL" ok has 'nothing answers on https://[0-9.]*$' cn open

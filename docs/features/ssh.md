@@ -53,12 +53,13 @@ crannog ssh feature/x -- npm test
 For other tools and scripts, `--host` (`-H`) prints the crannog's SSH
 host and `--path` (`-p`) the path of the repository in the crannog. Both
 together, `-Hp` or `--hostpath`, print `<host>:<path>`, as scp, rsync and
-sftp take it. `--copy` also copies what is printed to the clipboard:
+sftp take it. `--copy` (`-c`) also copies what is printed to the
+clipboard:
 
 ```sh
 crannog ssh -H                          # crannog-1a2b3c4d-main-3f2a1b0c
 crannog ssh -p                          # /work/Users/me/code/my-app
-crannog ssh -Hp --copy                  # crannog-1a2b3c4d-main-3f2a1b0c:/work/Users/me/code/my-app
+crannog ssh -cHp                        # crannog-1a2b3c4d-main-3f2a1b0c:/work/Users/me/code/my-app, copied
 scp notes.txt "$(crannog ssh -Hp)/"
 rsync -a "$(crannog ssh feature/x --hostpath)/build/" ./build/
 ```

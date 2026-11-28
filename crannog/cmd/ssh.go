@@ -36,14 +36,14 @@ code.
 
 --host (-H) prints the crannog's SSH host instead, for other tools, and
 --path (-p) the path of the repository in the crannog. Both, --hostpath
-or -Hp print <host>:<path>, as scp, rsync and sftp take it. --copy also
-copies what is printed to the clipboard. The crannog need not run for
+or -Hp print <host>:<path>, as scp, rsync and sftp take it. --copy (-c)
+also copies what is printed to the clipboard, e.g. -cHp. The crannog need not run for
 them.`,
 	Example: `  crannog ssh
   crannog ssh feature/x
   crannog ssh -- git status
   crannog ssh feature/x -- npm test
-  crannog ssh -H --copy
+  crannog ssh -cHp
   scp notes.txt "$(crannog ssh -Hp)/"`,
 	Args:              branchAndCommandArgs,
 	ValidArgsFunction: completeFirstArg(startBranches),
@@ -104,6 +104,6 @@ func init() {
 	sshCmd.Flags().BoolVarP(&sshHost, "host", "H", false, "print the crannog's SSH host")
 	sshCmd.Flags().BoolVarP(&sshPath, "path", "p", false, "print the path of the repository in the crannog")
 	sshCmd.Flags().BoolVar(&sshHostPath, "hostpath", false, "print <host>:<path>, like -Hp")
-	sshCmd.Flags().BoolVar(&sshCopy, "copy", false, "also copy what --host, --path or --hostpath print to the clipboard")
+	sshCmd.Flags().BoolVarP(&sshCopy, "copy", "c", false, "also copy what --host, --path or --hostpath print to the clipboard")
 	rootCmd.AddCommand(sshCmd)
 }

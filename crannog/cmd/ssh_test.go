@@ -23,14 +23,16 @@ func TestSSHAddress(t *testing.T) {
 	assert.Equal(t, "crannog-1:/work/a", sshAddress("crannog-1", "/work/a", true, true))
 }
 
-// -Hp sets both flags, like --host --path; -h stays help.
+// -cHp sets --copy, --host and --path; -h stays help.
 func TestSSHShorthands(t *testing.T) {
-	assert.NoError(t, sshCmd.ParseFlags([]string{"-Hp"}))
+	assert.NoError(t, sshCmd.ParseFlags([]string{"-cHp"}))
 	t.Cleanup(func() {
-		sshHost, sshPath = false, false
-		sshCmd.Flags().Lookup("host").Changed = false
-		sshCmd.Flags().Lookup("path").Changed = false
+		sshHost, sshPath, sshCopy = false, false, false
+		for _, c := range []string{"host", "path", "copy"} {
+			sshCmd.Flags().Lookup(c).Changed = false
+		}
 	})
+	assert.True(t, sshCopy)
 	assert.True(t, sshHost)
 	assert.True(t, sshPath)
 	assert.Equal(t, "help", sshCmd.Flags().ShorthandLookup("h").Name)

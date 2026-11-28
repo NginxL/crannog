@@ -25,7 +25,7 @@ the state, it does without a command.
   | `crannog destroy [branch]` | Destroys the crannog |
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
-  | `crannog ssh [branch] -H` / `-p` / `-Hp` [`--copy`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
+  | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch]` | Opens the running crannog of `branch` in the browser |
   | `crannog open [branch] --zed` | Opens the repository in the running crannog of `branch` in Zed |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
@@ -56,7 +56,7 @@ the state, it does without a command.
   (`-Hp`, `--hostpath`) print the SSH host, the path of the repository in
   the crannog and `<host>:<path>` for other tools and scripts (scp,
   rsync, editors connected by hand); they only need the crannog to
-  exist. `--copy` also puts it on the clipboard. `-h` stays the help, as
+  exist. `--copy` (`-c`, e.g. `-cHp`) also puts it on the clipboard. `-h` stays the help, as
   in every command.
 - **`open`** opens a running crannog on the host, only through URLs that
   macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
