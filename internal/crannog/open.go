@@ -9,8 +9,8 @@ import (
 	"github.com/hettiger/crannog/internal/open"
 )
 
-// probeTimeout bounds the check that a server answers.
-const probeTimeout = 2 * time.Second
+// tcpCheckTimeout bounds the check that a server answers.
+const tcpCheckTimeout = 2 * time.Second
 
 // WebOptions are the options of crannog open for the browser.
 type WebOptions struct {
@@ -46,9 +46,9 @@ func (m *Manager) OpenWeb(branchArg string, o WebOptions) error {
 		}
 	}
 	u := open.WebURL(o.Insecure, ip, o.Port)
-	ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), tcpCheckTimeout)
 	defer cancel()
-	if err := m.Probe(ctx, netip.AddrPortFrom(ip, port)); err != nil {
+	if err := m.TCPChecker.Accepts(ctx, netip.AddrPortFrom(ip, port)); err != nil {
 		return fmt.Errorf("nothing answers on %s", u)
 	}
 	return m.Opener.Web(o.Insecure, ip, o.Port)

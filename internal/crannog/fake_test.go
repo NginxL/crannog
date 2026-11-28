@@ -244,16 +244,13 @@ func (f *fakeRuntime) endDetached() {
 
 // fixture is a repository with a manager on a fake runtime.
 type fixture struct {
-	t      *testing.T
-	dir    string
-	m      *Manager
-	rt     *fakeRuntime
-	ssh    *fakeSSH
-	opener *fakeOpener
-	// probed is the addresses Probe was asked for; answers says whether
-	// something answers there.
-	probed  []netip.AddrPort
-	answers bool
+	t       *testing.T
+	dir     string
+	m       *Manager
+	rt      *fakeRuntime
+	ssh     *fakeSSH
+	opener  *fakeOpener
+	tcp     *fakeTCPChecker
 	prompt  *fakePrompter
 	out     *bytes.Buffer
 	hostEnv map[string]string
@@ -307,6 +304,21 @@ func (f *fakeOpener) Web(insecure bool, ip netip.Addr, port uint16) error {
 	return nil
 }
 
+// fakeTCPChecker records the checked addresses; answers says whether
+// something accepts connections there.
+type fakeTCPChecker struct {
+	checked []netip.AddrPort
+	answers bool
+}
+
+func (f *fakeTCPChecker) Accepts(ctx context.Context, addr netip.AddrPort) error {
+	f.checked = append(f.checked, addr)
+	if !f.answers {
+		return errors.New("connection refused")
+	}
+	return ctx.Err()
+}
+
 func newFixture(t *testing.T) *fixture {
 	dir := testgit.Init(t)
 	repo, err := repository.Open(dir)
@@ -317,6 +329,7 @@ func newFixture(t *testing.T) *fixture {
 		rt:      newFakeRuntime(),
 		ssh:     &fakeSSH{config: map[string][]string{}},
 		opener:  &fakeOpener{},
+		tcp:     &fakeTCPChecker{},
 		prompt:  &fakePrompter{},
 		out:     &bytes.Buffer{},
 		hostEnv: map[string]string{},
@@ -341,13 +354,7 @@ func newFixture(t *testing.T) *fixture {
 		ContainerCLI: "/usr/local/bin/container",
 		SSHClient:    f.ssh,
 		Opener:       f.opener,
-		Probe: func(ctx context.Context, a netip.AddrPort) error {
-			f.probed = append(f.probed, a)
-			if !f.answers {
-				return errors.New("connection refused")
-			}
-			return ctx.Err()
-		},
+		TCPChecker:   f.tcp,
 	}
 	return f
 }

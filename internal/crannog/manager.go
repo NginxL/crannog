@@ -17,11 +17,11 @@ import (
 	"github.com/hettiger/crannog/internal/naming"
 	"github.com/hettiger/crannog/internal/open"
 	"github.com/hettiger/crannog/internal/openssh"
-	"github.com/hettiger/crannog/internal/probe"
 	"github.com/hettiger/crannog/internal/repository"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/setup"
 	"github.com/hettiger/crannog/internal/slug"
+	"github.com/hettiger/crannog/internal/tcpcheck"
 	"github.com/hettiger/crannog/internal/ui"
 )
 
@@ -49,8 +49,9 @@ type Manager struct {
 	SSHClient SSHClient
 	// Opener opens crannogs in apps on the host for crannog open.
 	Opener Opener
-	// Probe checks that a server accepts connections, for crannog open.
-	Probe func(ctx context.Context, addr netip.AddrPort) error
+	// TCPChecker checks that a server in a crannog accepts connections,
+	// for crannog open.
+	TCPChecker TCPChecker
 }
 
 // SSHClient runs the system ssh with the user's SSH configuration
@@ -69,6 +70,12 @@ type Opener interface {
 	ZedSSH(host, dir string) error
 	// Web opens open.WebURL(insecure, ip, port) in the browser.
 	Web(insecure bool, ip netip.Addr, port uint16) error
+}
+
+// TCPChecker checks addresses for crannog open (package tcpcheck).
+type TCPChecker interface {
+	// Accepts returns nil if something accepts a TCP connection on addr.
+	Accepts(ctx context.Context, addr netip.AddrPort) error
 }
 
 // New returns a manager for the repository of the current directory.
@@ -108,7 +115,7 @@ func New(u *ui.UI) (*Manager, error) {
 		ContainerCLI: containerCLI,
 		SSHClient:    openssh.Client{},
 		Opener:       open.Opener{},
-		Probe:        probe.TCP,
+		TCPChecker:   tcpcheck.Checker{},
 	}, nil
 }
 

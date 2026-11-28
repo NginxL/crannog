@@ -27,7 +27,7 @@ func TestOpenWeb(t *testing.T) {
 	assert.EqualError(t, f.m.OpenWeb("", WebOptions{Insecure: true, Port: 8080}), "nothing answers on http://"+ip+":8080")
 	assert.Empty(t, f.opener.opened)
 
-	f.answers = true
+	f.tcp.answers = true
 	require.NoError(t, f.m.OpenWeb("main", WebOptions{}))
 	require.NoError(t, f.m.OpenWeb("main", WebOptions{Insecure: true}))
 	require.NoError(t, f.m.OpenWeb("main", WebOptions{Port: 8080}))
@@ -35,7 +35,7 @@ func TestOpenWeb(t *testing.T) {
 	assert.Equal(t, []netip.AddrPort{
 		netip.AddrPortFrom(a, 443), netip.AddrPortFrom(a, 8080),
 		netip.AddrPortFrom(a, 443), netip.AddrPortFrom(a, 80), netip.AddrPortFrom(a, 8080),
-	}, f.probed, "the default port of the scheme")
+	}, f.tcp.checked, "the default port of the scheme")
 	assert.Equal(t, []string{"https://" + ip, "http://" + ip, "https://" + ip + ":8080"}, f.opener.opened)
 	assert.Empty(t, f.out.String())
 }
@@ -57,7 +57,7 @@ func TestOpenZed(t *testing.T) {
 	f.ssh.config["proxycommand"] = []string{"/usr/local/bin/crannog ssh-proxy --container-cli /usr/local/bin/container " + f.m.Repo.ID + " " + tg.names.Slug}
 	require.NoError(t, f.m.OpenZed("main"))
 	assert.Equal(t, []string{"zed " + tg.names.Container + " " + f.m.Repo.PathInCrannog()}, f.opener.opened)
-	assert.Empty(t, f.probed, "no server check for Zed")
+	assert.Empty(t, f.tcp.checked, "no server check for Zed")
 }
 
 // crannog ssh --host and --path print, for a crannog that need not run.

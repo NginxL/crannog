@@ -26,7 +26,7 @@ should be able to read one file per program instead, as with package
   `ssh` in `internal/openssh/openssh.go`, `open` in `internal/open/open.go`,
   `sandbox-exec` in `internal/seatbelt/seatbelt_darwin.go`. The one network
   connection crannog opens itself, the check of `crannog open` that a
-  server in a crannog answers, is in `internal/probe/probe.go`.
+  server in a crannog answers, is in `internal/tcpcheck/tcpcheck.go`.
 - These packages offer one function per operation. None takes free
   arguments for the program on the host, and none returns a command for
   the caller to run.
