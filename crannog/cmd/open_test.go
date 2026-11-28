@@ -25,15 +25,22 @@ func TestOpenFlags(t *testing.T) {
 	}
 }
 
-// -cz sets --copy and --zed.
+// -cz sets --copy and --zed; -cip 8080 sets --copy, --insecure and
+// --port.
 func TestOpenShorthands(t *testing.T) {
-	assert.NoError(t, openCmd.ParseFlags([]string{"-cz"}))
 	t.Cleanup(func() {
-		openZed, openCopy = false, false
-		for _, c := range []string{"zed", "copy"} {
+		openZed, openCopy, openInsecure, openPort = false, false, false, 0
+		for _, c := range []string{"zed", "copy", "insecure", "port"} {
 			openCmd.Flags().Lookup(c).Changed = false
 		}
 	})
+	assert.NoError(t, openCmd.ParseFlags([]string{"-cz"}))
 	assert.True(t, openCopy)
 	assert.True(t, openZed)
+
+	openZed, openCopy = false, false
+	assert.NoError(t, openCmd.ParseFlags([]string{"-cip", "8080"}))
+	assert.True(t, openCopy)
+	assert.True(t, openInsecure)
+	assert.Equal(t, 8080, openPort)
 }

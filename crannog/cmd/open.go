@@ -21,7 +21,7 @@ var openCmd = &cobra.Command{
 	Short: "Open the running crannog of a branch in the browser or in Zed",
 	Long: `Opens https://<address> of the running crannog of a branch, by default the
 checked-out one, in the browser: its address on its network, which the Mac
-reaches. --insecure opens http://, --port adds a port. crannog checks
+reaches. --insecure (-i) opens http://, --port (-p) adds a port. crannog checks
 first that something accepts connections there and fails otherwise; which
 server answers is up to the crannog's setup.
 
@@ -35,7 +35,7 @@ to the clipboard instead of opening it, after the same checks.
 
 crannog open never starts a crannog; start it e.g. with crannog checkout -d.`,
 	Example: `  crannog open
-  crannog open --insecure --port 8080
+  crannog open -i -p 8080
   crannog open feature/x -z
   crannog open -cz`,
 	Args:              cobra.MaximumNArgs(1),
@@ -79,8 +79,8 @@ crannog open never starts a crannog; start it e.g. with crannog checkout -d.`,
 
 func init() {
 	openCmd.Flags().BoolVarP(&openZed, "zed", "z", false, "open the repository in Zed over SSH instead of the browser")
-	openCmd.Flags().BoolVar(&openInsecure, "insecure", false, "open http:// instead of https://")
-	openCmd.Flags().IntVar(&openPort, "port", 0, "the port of the server in the crannog (default: the scheme's)")
+	openCmd.Flags().BoolVarP(&openInsecure, "insecure", "i", false, "open http:// instead of https://")
+	openCmd.Flags().IntVarP(&openPort, "port", "p", 0, "the port of the server in the crannog (default: the scheme's)")
 	openCmd.Flags().BoolVarP(&openCopy, "copy", "c", false, "copy the URL to the clipboard instead of opening it")
 	openCmd.MarkFlagsMutuallyExclusive("zed", "insecure")
 	openCmd.MarkFlagsMutuallyExclusive("zed", "port")

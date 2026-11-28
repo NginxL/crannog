@@ -61,7 +61,7 @@ the state, it does without a command.
 - **`open`** opens a running crannog on the host, only through URLs that
   macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
   address on its internal network, which the Mac reaches (`https://`, or
-  `http://` with `--insecure`, `--port` for another port), or in Zed with
+  `http://` with `--insecure`/`-i`, `--port`/`-p` for another port), or in Zed with
   `--zed`/`-z` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`).
   Before the browser opens, crannog checks that something accepts a TCP
   connection there and fails otherwise; the server is the setup's

@@ -13,7 +13,7 @@ with `--zed` the repository in it in Zed, as a remote project over the
 ## Usage
 
 ```sh
-crannog open [branch] [--insecure] [--port <port>] [-c]
+crannog open [branch] [-i] [-p <port>] [-c]
 crannog open [branch] -z [-c]
 ```
 
@@ -23,14 +23,15 @@ branches of the repository's crannogs, running or not:
 ```sh
 crannog checkout -d
 crannog open                          # https://<address>
-crannog open --insecure --port 8080   # http://<address>:8080
+crannog open -i -p 8080               # http://<address>:8080
 crannog open feature/x --zed
 crannog open -cz                      # copies zed://ssh/… instead
 ```
 
 crannog prints the URL it opens. `--copy` (`-c`) copies it to the
 clipboard instead of opening it, after the same checks. Which server
-answers in the crannog is up to its setup. `--zed` (`-z`) needs the
+answers in the crannog is up to its setup. `-i` is short for
+`--insecure`, `-p` for `--port`. `--zed` (`-z`) needs the
 `Include` of the SSH causeway in `~/.ssh/config`. Close the browser tab or
 the project in Zed; there is no command for it.
 
