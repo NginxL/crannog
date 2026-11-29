@@ -119,7 +119,7 @@ never locks itself. Each secret is a generic password with the service
 `crannog global`, `crannog repository <id>` or
 `crannog crannog <id>/<slug>`, the name as account, and a label such as
 `github-token (~/code/acme/shop, feature/x)`, at most 256 bytes, with `?`
-for `"`, `'`, `\` and control characters. crannog runs
+for control characters. crannog runs
 `/usr/bin/security` for it, with passwords and values on the stdin of
 `security -i`, never as arguments. Removing `~/.crannog` removes the
 keychain; the item "crannog keychain" in the login keychain stays.

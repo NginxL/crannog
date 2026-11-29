@@ -366,8 +366,8 @@ func (m *Manager) SetSecret(name string, kind secret.Kind, branchArg string, val
 	return m.propagate(name, []secret.Level{sc.level}, before, after)
 }
 
-// labelText keeps what security -i cannot carry out of a label, and
-// shortens it to maxLabelSize bytes.
+// labelText keeps control characters, which security -i cannot carry, out
+// of a label, and shortens it to maxLabelSize bytes.
 func labelText(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if keychain.Unquotable(r) {

@@ -78,7 +78,8 @@ func TestSetFailsIfTheValueDoesNotComeBack(t *testing.T) {
 	assert.ErrorContains(t, Keychain{Path: path}.Set("crannog global", "x", "x", "new"), "does not return the value just set")
 }
 
-// security -i exits with 0 when a command fails; its output tells.
+// Output of a command that prints nothing on success is an error, also
+// with exit status 0.
 func TestInteractiveOutputIsAnError(t *testing.T) {
 	dir := fakeSecurity(t)
 	write(t, dir, "interactive", "security> unlock-keychain: The user name or passphrase you entered is not correct.\n")
@@ -88,8 +89,7 @@ func TestInteractiveOutputIsAnError(t *testing.T) {
 func TestQuotingRefusesWhatItCannotCarry(t *testing.T) {
 	fakeSecurity(t)
 	k := Keychain{Path: path}
-	assert.ErrorContains(t, k.Unlock(`a"b`), "cannot be passed to security")
-	assert.ErrorContains(t, k.Unlock(`a\b`), "cannot be passed to security")
+	assert.ErrorContains(t, k.Unlock("a\tb"), "cannot be passed to security")
 	assert.ErrorContains(t, k.Set("crannog global", "x", "line\nbreak", "v"), "cannot be passed to security")
 	_, _, err := k.Get("-x", "y")
 	assert.ErrorContains(t, err, "cannot be passed to security")
@@ -182,12 +182,14 @@ func TestSetRefusesALineSecurityWouldSplit(t *testing.T) {
 	assert.Less(t, len(read(t, dir, "stdin")), lineBuffer)
 }
 
-// security -i quotes with " and ' and escapes with \.
-func TestQuotedWordsRefuseWhatSecurityParses(t *testing.T) {
-	fakeSecurity(t)
-	for _, label := range []string{`a"b`, `a'b`, `a\b`, "a\nb"} {
-		assert.ErrorContains(t, Keychain{Path: path}.Set("crannog global", "x", label, "v"), "cannot be passed to security", label)
-	}
+// In a quoted word, security -i takes \" and \\ for " and \, and ' as it
+// is (checked on macOS 27).
+func TestQuotedWordsAreEscaped(t *testing.T) {
+	dir := fakeSecurity(t)
+	write(t, dir, "find", "password: \"v\"\n")
+	require.NoError(t, Keychain{Path: path}.Set("crannog global", "x", `O'Brien "x" \ #ü`, "v"))
+	assert.Contains(t, read(t, dir, "stdin"), `-l "O'Brien \"x\" \\ #ü" -X 76`)
+	assert.ErrorContains(t, Keychain{Path: path}.Set("crannog global", "x", "a\nb", "v"), "cannot be passed to security")
 }
 
 func TestSetReportsWhatSecurityPrints(t *testing.T) {

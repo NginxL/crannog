@@ -68,3 +68,16 @@ test values.
 - Bash in Seatbelt cannot write the temporary file of a heredoc.
 
 Not run yet: `--after-reboot`.
+
+A later probe by hand, outside Seatbelt, with a keychain in `$TMPDIR`:
+
+- `security -i` prints nothing on success; a failed command prints its
+  error, and `security -i` exits with its status (51 for a wrong
+  password).
+- It reads a line of at most 4095 bytes, its newline included, and runs
+  the rest as a further command. A line of 4094 characters works; one of
+  4097 lost the keychain path's last character and ran `b"` as an
+  unknown command; afterwards the login keychain held a probe item.
+- In a double-quoted word, `\"` and `\\` stand for `"` and `\`; `'`, `#`
+  and umlauts pass as they are.
+- `-g` prints a value with `"` as text, one with `\` as hex.

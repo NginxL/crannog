@@ -438,7 +438,7 @@ func TestSetSecretValueLimits(t *testing.T) {
 
 // A label keeps what security -i can carry, within maxLabelSize bytes.
 func TestLabelText(t *testing.T) {
-	assert.Equal(t, "a (~/code/O?Brien, feature/?x?)", labelText("a (~/code/O'Brien, feature/\"x\\)"))
+	assert.Equal(t, "a (~/code/O'Brien \"x\" \\, feature/?x)", labelText("a (~/code/O'Brien \"x\" \\, feature/\tx)"))
 	long := labelText(strings.Repeat("ü", maxLabelSize))
 	assert.LessOrEqual(t, len(long), maxLabelSize)
 	assert.True(t, utf8.ValidString(long))

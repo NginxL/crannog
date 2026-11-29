@@ -209,8 +209,8 @@ func run(args ...string) ([]byte, int, error) {
 }
 
 // interactive runs one command line with security -i, given on its
-// standard input, and returns what security printed. security -i exits
-// with 0 also when the command fails; it says so in its output.
+// standard input, and returns what security printed. A command that fails
+// says so in its output; security -i exits with its status.
 func interactive(line string) (string, error) {
 	p, err := check()
 	if err != nil {
@@ -275,8 +275,9 @@ type token struct {
 func quoted(s string) token { return token{s: s, quoted: true} }
 
 // command builds a command line for security -i, which must fit into
-// lineBuffer. Quoted words may not contain what the line's quoting cannot
-// carry.
+// lineBuffer. In a quoted word, security -i takes \" and \\ for " and \
+// and everything else as it is, ' too; only a control character cannot
+// be carried, a newline would end the line.
 func command(words ...any) (string, error) {
 	var parts []string
 	for _, w := range words {
@@ -287,7 +288,7 @@ func command(words ...any) (string, error) {
 			if strings.ContainsFunc(w.s, Unquotable) {
 				return "", fmt.Errorf("%q contains a character that cannot be passed to security", w.s)
 			}
-			parts = append(parts, `"`+w.s+`"`)
+			parts = append(parts, `"`+escaper.Replace(w.s)+`"`)
 		}
 	}
 	line := strings.Join(parts, " ")
@@ -297,12 +298,11 @@ func command(words ...any) (string, error) {
 	return line, nil
 }
 
+var escaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
 // Unquotable reports whether a quoted word of security -i cannot carry r:
-// security -i quotes with " and ', escapes with \ and ends a line at a
-// newline.
-func Unquotable(r rune) bool {
-	return r == '"' || r == '\'' || r == '\\' || r < 0x20 || r == 0x7f
-}
+// a control character.
+func Unquotable(r rune) bool { return r < 0x20 || r == 0x7f }
 
 // arguments fails for a service or account that would be read as an
 // option (ADR 0031) or is empty.
