@@ -32,8 +32,6 @@ can be interrupted at any point.
         crannog                 # hash of the approved setup it uses
         config-checksum         # checksum of the interpolated config.yml
                                 # its containers were created with
-        containers              # version of how crannog created its
-                                # containers (ADR 0022)
         agents-dir-mount        # where the agent homes are mounted
                                 # writable in the crannog, or empty
         lock                    # see ADR 0019

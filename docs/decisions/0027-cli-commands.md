@@ -86,10 +86,11 @@ the state, it does without a command.
   completes to what can work there: `checkout` to the local branches,
   `apply`, `stop`, `destroy`, `ssh` and `open` to the start branches
   of the repository's crannogs, running or not, `preset publish` to the
-  preset names, `secret` after `-c` or `-a` to the start branches; secret
-  names do not complete, as reading them unlocks crannog's keychain.
-  Completion is fast and has no side effects beyond opening
-  `~/.crannog` (which creates the empty directory): it never repairs,
+  preset names, `secret` to the names of the secrets and after `-c` or
+  `-a` to the start branches. Completion is fast and has no side effects
+  beyond opening `~/.crannog` (which creates the empty directory) and, for
+  secret names, unlocking crannog's keychain, which is harmless
+  ([ADR 0033](0033-proxy-secrets.md)): it never repairs,
   never prompts and never queries the runtime; an error offers nothing. After the first
   argument and after `--` it offers nothing, not even files.
 - **Interaction:** crannog allocates a terminal and asks questions only if

@@ -78,8 +78,6 @@ branches.
    Starts proxy and crannog if stopped: a proxy that starts gets its
    [secrets](secret.md) before the crannog starts. Waits for the readiness
    marker and adds the remote. A foreign remote of that name is an error.
-   Containers an older crannog created are rebuilt like changed host
-   values ([ADR 0022](../decisions/0022-rebuilds.md)).
 6. Before the session: writes `crannog-proxy` to `/etc/hosts`, mirrors
    `user.name` and `user.email` of the host repository and updates the
    managed instructions block in each agent home, from inside the crannog.

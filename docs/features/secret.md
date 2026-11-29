@@ -22,8 +22,8 @@ crannog secret list <name>
 repository, `-c` (`--crannog`) the crannog of `branch`, by default the
 checked-out one. `set` defaults to `-g`, `forget` to `-a` (`--all`):
 globally, the current repository and the crannog of `branch`. `-g` works
-outside a repository. After `-c` or `-a`, branches complete; names do
-not, as reading them unlocks crannog's keychain.
+outside a repository. Names complete, and after `-c` or `-a` branches;
+completing names unlocks crannog's keychain.
 
 A name has letters, digits, `.`, `_` and `-`, starts with a letter or
 digit and has at most 128 characters. `iron-proxy.yaml` uses it as
@@ -101,8 +101,9 @@ proxy's user only, then removes the files of other names and reloads the
 proxy. It does so when the proxy starts (before the crannog), when `set`
 or `forget` change what a running proxy uses, and on
 [apply](apply.md) if the proxy runs. It writes only into a tmpfs: a proxy
-without one is an error that points to `crannog apply`, which rebuilds
-it. Without crannog's keychain, nothing runs.
+without one, from a crannog created before secrets, is an error; such a
+crannog is destroyed and checked out again. Without crannog's keychain,
+nothing runs.
 
 [destroy](destroy.md) deletes the crannog's own secrets.
 

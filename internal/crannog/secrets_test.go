@@ -263,15 +263,18 @@ func TestDestroyForgetsTheCrannogSecrets(t *testing.T) {
 
 	require.NoError(t, f.m.Destroy("main"), f.out.String())
 	assert.Len(t, f.kc.items, 2, "feature/x and the repository keep theirs")
+	names, err := f.m.SecretNames()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a"}, names)
 	_, ok := f.kc.items[keychain.Item{Service: secret.CrannogLevel(f.m.Repo.ID, f.target("main").names.Slug).Service(), Account: "a"}]
 	assert.False(t, ok)
 }
 
-// A proxy an older crannog created has no tmpfs: crannog writes no
-// secrets there and says how to rebuild it.
-func TestOldProxyWithoutTmpfs(t *testing.T) {
+// crannog writes secrets only into a tmpfs.
+func TestProxyWithoutTmpfs(t *testing.T) {
 	f := newFixture(t)
 	tg := f.existing("main", defaultSetup(t))
+	assert.Equal(t, []string{secretsDirInProxy}, f.rt.specs[tg.names.Proxy].Tmpfs, "the proxy is created with one")
 	spec := f.rt.specs[tg.names.Proxy]
 	spec.Tmpfs = nil
 	f.rt.specs[tg.names.Proxy] = spec
@@ -280,28 +283,9 @@ func TestOldProxyWithoutTmpfs(t *testing.T) {
 	var called bool
 	err := f.m.SetSecret("a", secret.Global, "", value("v", &called))
 	assert.ErrorContains(t, err, "not every running proxy could be updated")
-	assert.ErrorContains(t, err, "the proxy of the crannog of main has no tmpfs for secrets at /etc/iron-proxy/secrets: an older crannog created it; crannog apply main rebuilds it")
+	assert.ErrorContains(t, err, "the proxy of the crannog of main has no tmpfs at /etc/iron-proxy/secrets, and crannog writes secrets nowhere else")
 	assert.Nil(t, f.proxySecrets(tg))
 	assert.Equal(t, "v", f.kc.items[keychain.Item{Service: "crannog global", Account: "a"}], "the secret is set anyway")
-}
-
-// Containers created by an older crannog are rebuilt, also with an
-// unchanged setup.
-func TestOlderContainersAreRebuilt(t *testing.T) {
-	f := newFixture(t)
-	tg := f.existing("main", defaultSetup(t))
-	assert.Equal(t, []string{secretsDirInProxy}, f.rt.specs[tg.names.Proxy].Tmpfs)
-	version, err := tg.dir.ContainersVersion()
-	require.NoError(t, err)
-	assert.Equal(t, containersVersion, version)
-
-	require.NoError(t, tg.dir.WriteContainersVersion(""))
-	require.NoError(t, f.m.Apply(""))
-	assert.Contains(t, f.out.String(), "The crannog of main was created by an older crannog; it is rebuilt.")
-	assert.Contains(t, f.rt.calls, "delete "+tg.names.Container+" "+tg.names.Proxy)
-	version, err = tg.dir.ContainersVersion()
-	require.NoError(t, err)
-	assert.Equal(t, containersVersion, version)
 }
 
 // apply gives a running proxy its secrets again.

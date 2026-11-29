@@ -31,9 +31,7 @@ crannog apply [branch] [--yes]
 - Reads the host variables of `config.yml`: an unset one is an error,
   reported before any question. Other values than the containers were
   created with mean a rebuild, also when the setup is unchanged
-  ([setup](setup.md#variables)). So do containers an older crannog
-  created, which it announces
-  ([ADR 0022](../decisions/0022-rebuilds.md)).
+  ([setup](setup.md#variables)).
 - Content not approved before needs an approval (diff to the crannog's
   copy, host variables it reads, whether running sessions end). Without a
   terminal this is an error, also with `--yes`.

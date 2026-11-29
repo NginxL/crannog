@@ -42,12 +42,6 @@ const (
 	caKeyFile        = "ca.key"
 )
 
-// containersVersion changes when crannog creates the containers of a
-// crannog differently. A crannog created with another version is rebuilt
-// (ADR 0022). Versions: none, the first; 2, the proxy has a tmpfs for
-// secrets (ADR 0033).
-const containersVersion = "2"
-
 // commandTimeout bounds every command crannog runs itself in a crannog or
 // against the runtime: the readiness probes, the scripts before a session,
 // the destroy check, the proxy reload and container list (ADR 0020). Image
@@ -243,9 +237,6 @@ func (m *Manager) createContainers(t *target, approved setup.Setup, cfg *config.
 	// host's environment again, and other values from the host are noticed
 	// later (ADR 0025).
 	if err := t.dir.WriteAgentsDirMount(agentsMount(cfg, m.CrannogHome.Abs(home.Agents))); err != nil {
-		return err
-	}
-	if err := t.dir.WriteContainersVersion(containersVersion); err != nil {
 		return err
 	}
 	return t.dir.WriteConfigChecksum(cfg.Checksum())

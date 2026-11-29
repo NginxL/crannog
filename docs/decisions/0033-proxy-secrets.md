@@ -93,6 +93,7 @@ keychain in Seatbelt without a dialog.
 - Installing with `go install` alone leaves out the login item:
   `secret set` then fails and points to `install.sh`. Without crannog's
   keychain, nothing about secrets runs.
-- Proxies created before the tmpfs are rebuilt once
-  ([ADR 0022](0022-rebuilds.md)).
+- Crannogs created before the tmpfs cannot get secrets: they are
+  destroyed and checked out again. Nothing is migrated before the first
+  release.
 - Starting a proxy with secrets takes an `exec` per secret and a reload.

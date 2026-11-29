@@ -26,11 +26,6 @@ takes effect with a reload of the proxy.
   other values from the host than the current ones is rebuilt as well,
   by `apply` and by a checkout without running sessions
   ([ADR 0025](0025-configuration-schema.md)).
-- **Older containers:** a version in the host directory says how crannog
-  created the containers. When crannog creates them differently, e.g. the
-  proxy with a tmpfs for secrets ([ADR 0033](0033-proxy-secrets.md)), it
-  raises the version, and a crannog with another one is rebuilt like one
-  with other host values. crannog announces it.
 - **Image first:** crannog builds the new image before it replaces the
   containers. A failing build leaves the old containers in place, so
   the crannog still runs and its work can be fetched.
@@ -59,8 +54,6 @@ takes effect with a reload of the proxy.
 - **Treating the question as an approval:** scripts could not rebuild a
   crannog with running sessions even with `--yes`, although nothing new is
   used.
-- **Detecting old containers by what they lack, e.g. the tmpfs:** a check
-  per change, some only possible in a running container.
 
 ## Consequences
 

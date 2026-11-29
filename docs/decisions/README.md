@@ -54,7 +54,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0019](0019-sessions-and-auto-stop.md) Sessions and auto-stop | Several sessions per crannog, counted with `flock` on the host; stop after the last one; detached sessions and `stop`; self-repair |
 | [0020](0020-readiness-marker.md) Readiness marker | Entrypoint writes the boot id to `/tmp/ready`; crannog waits up to 60 seconds |
 | [0021](0021-crannog-state-on-the-host.md) Crannog state on the host | Layout of `~/.crannog`, repository id, when a crannog exists, cleanup of failed builds, existing resources refused, missing runtime objects recreated |
-| [0022](0022-rebuilds.md) Rebuilds | What a rebuild replaces and recreates, rebuilds of older containers, proxy-only reloads, `apply` never starts, confirmation with running sessions |
+| [0022](0022-rebuilds.md) Rebuilds | What a rebuild replaces and recreates, proxy-only reloads, `apply` never starts, confirmation with running sessions |
 
 ## Configuration
 

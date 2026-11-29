@@ -166,7 +166,7 @@ func (m *Manager) syncSecrets(t *target) error {
 	uses := secret.Resolve(items, t.repoID, t.names.Slug)
 	if len(uses) > 0 {
 		if _, err := m.exec(t.names.Proxy, runtime.ExecOptions{}, "sh", "-c", checkTmpfsScript, "sh", secretsDirInProxy); err != nil {
-			return fmt.Errorf("the proxy of the crannog of %s has no tmpfs for secrets at %s: an older crannog created it; crannog apply %s rebuilds it", t.branch, secretsDirInProxy, t.branch)
+			return fmt.Errorf("the proxy of the crannog of %s has no tmpfs at %s, and crannog writes secrets nowhere else", t.branch, secretsDirInProxy)
 		}
 	}
 	var names []string
@@ -742,6 +742,27 @@ func (m *Manager) SecretPlaces(name string) ([]SecretPlace, error) {
 		return places[i].Where < places[j].Where
 	})
 	return places, nil
+}
+
+// SecretNames returns the names of all secrets, sorted, for shell
+// completion. Without crannog's keychain there are none.
+func (m *Manager) SecretNames() ([]string, error) {
+	ok, err := m.openKeychain(false)
+	if err != nil || !ok {
+		return nil, err
+	}
+	items, err := m.secretItems()
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, it := range items {
+		if !slices.Contains(names, it.Name) {
+			names = append(names, it.Name)
+		}
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 // levelDisplay names the repository, and the crannog's branch, of a

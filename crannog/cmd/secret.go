@@ -109,7 +109,7 @@ crannogs, also those that no longer exist.`,
 		if secretCrannog {
 			return completeFirstArg(startBranches)(cmd, args, toComplete)
 		}
-		return nil, cobra.ShellCompDirectiveNoFileComp
+		return completeFirstArg(secretNames)(cmd, args, toComplete)
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		m, err := crannog.NewOutsideRepository(newUI(false))
@@ -179,14 +179,27 @@ func secretArgs(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// completeSecretArgs completes the branch of --crannog or --all. Names
-// do not complete: reading them unlocks crannog's keychain, and
-// completion has no side effects (ADR 0027).
+// completeSecretArgs completes the name, then the branch of --crannog or
+// --all.
 func completeSecretArgs(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
+	if len(args) == 0 {
+		return completeFirstArg(secretNames)(cmd, args, toComplete)
+	}
 	if len(args) == 1 && (secretCrannog || secretAll) {
 		return completeFirstArg(startBranches)(cmd, nil, toComplete)
 	}
 	return nil, cobra.ShellCompDirectiveNoFileComp
+}
+
+// secretNames lists the names of all secrets, for shell completion. It
+// unlocks crannog's keychain, the one side effect completion may have
+// (ADR 0027).
+func secretNames() ([]string, error) {
+	m, err := crannog.NewOutsideRepository(newUI(false))
+	if err != nil {
+		return nil, err
+	}
+	return m.SecretNames()
 }
 
 // secretKind returns the level of --global, --repository or --crannog;

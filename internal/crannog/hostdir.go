@@ -21,7 +21,6 @@ const (
 	branchFile   = "branch"
 	hashFile     = "crannog"
 	checksumFile = "config-checksum"
-	versionFile  = "containers"
 	agentsFile   = "agents-dir-mount"
 	lockFile     = "lock"
 	sessionsDir  = "sessions"
@@ -88,12 +87,6 @@ func (d HostDir) ConfigChecksum() (string, error) { return d.readValue(checksumF
 func (d HostDir) WriteConfigChecksum(checksum string) error {
 	return d.writeValue(checksumFile, checksum)
 }
-
-// ContainersVersion returns the containers version the crannog's
-// containers were created with, or "" if it was not recorded.
-func (d HostDir) ContainersVersion() (string, error) { return d.readValue(versionFile) }
-
-func (d HostDir) WriteContainersVersion(v string) error { return d.writeValue(versionFile, v) }
 
 // AgentsDirMount returns where the agent homes are mounted writable in the
 // crannog, a path in the crannog, or "" if they are not or it was not
