@@ -73,12 +73,14 @@ Deletes the name from the levels given, and says from which:
 takes over, it says so: `The crannogs of ~/code/acme/shop now use the
 global github-token.` Then it updates the running proxies like `set`. A
 name set on none of the levels is an error. Other repositories and
-crannogs keep theirs.
+crannogs keep theirs. Unlike `set`, `-c` needs no existing crannog, so the
+secrets of a destroyed one can still be removed, e.g. after `destroy`
+could not delete them.
 
 ### list
 
 Without a name: one row per secret that applies to the crannog of the
-checked-out branch (or of `-c branch`), or, without one, to the
+checked-out branch (or of `-c branch`, which must exist), or, without one, to the
 repository; outside a repository, the global ones. Never values.
 
 ```
