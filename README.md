@@ -91,8 +91,8 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog secret list [name]` | Lists the secrets that apply here, or where one is set; never values |
 
 `crannog completion <shell>` prints a completion script for bash, zsh,
-fish or PowerShell, which completes branches and preset names; see
-`crannog completion --help`.
+fish or PowerShell, which completes branches, preset names and secret
+names; see `crannog completion --help`.
 
 ## Tools on your Mac
 

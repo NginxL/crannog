@@ -390,7 +390,9 @@ if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>
   check "the proxy has a tmpfs for secrets" ok \
     container exec "$PROXY" sh -c 'grep -q "^[^ ]* /etc/iron-proxy/secrets tmpfs " /proc/mounts'
   check "secret set -r from a pipe" ok secret_set repo-value smoke-token -r
-  check "the running proxy got it, without the newline" ok [ "$(proxy_secret smoke-token)" = repo-value ]
+  check "the running proxy got it" ok [ "$(proxy_secret smoke-token)" = repo-value ]
+  # $(...) drops a trailing newline, the byte count does not.
+  check "without the newline" ok [ "$(proxy_secret smoke-token | wc -c | tr -d ' ')" = 10 ]
   check "readable by the proxy's user only" ok \
     container exec "$PROXY" sh -c '[ "$(stat -c %a /etc/iron-proxy/secrets/smoke-token)" = 600 ]'
   check "secret set -c main overrides it" ok secret_set crannog-value smoke-token -c main
@@ -406,7 +408,8 @@ if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>
   check "a proxy that starts gets its secrets" ok [ "$(proxy_secret smoke-token)" = repo-value ]
   stop_bg main
   check "a secret of feature/smoke only" ok secret_set feature-value smoke-only -c feature/smoke
-  check "secret forget of a level without it fails" fail cn secret forget smoke-token -g
+  # Not -g: that could forget a global secret of the user's.
+  check "secret forget of a level without it fails" fail cn secret forget smoke-only -r
 else
   info "skipped: no item \"crannog keychain\" in the login keychain (install.sh adds it)"
 fi

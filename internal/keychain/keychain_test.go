@@ -1,6 +1,8 @@
 package keychain
 
 import (
+	"fmt"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -130,13 +132,11 @@ func TestLoginPassword(t *testing.T) {
 func TestDelete(t *testing.T) {
 	dir := fakeSecurity(t)
 	k := Keychain{Path: path}
-	ok, err := k.Delete("crannog global", "x")
-	require.NoError(t, err)
-	assert.True(t, ok)
+	require.NoError(t, k.Delete("crannog global", "x"))
 	write(t, dir, "delete-code", "44")
-	ok, err = k.Delete("crannog global", "x")
-	require.NoError(t, err)
-	assert.False(t, ok)
+	require.NoError(t, k.Delete("crannog global", "x"), "a missing item is no error")
+	write(t, dir, "delete-code", "51")
+	assert.Error(t, k.Delete("crannog global", "x"))
 }
 
 func TestParsePassword(t *testing.T) {
@@ -146,6 +146,10 @@ func TestParsePassword(t *testing.T) {
 		"password: 0x61C3BC  \"a\\303\\274\"\n":                  "aü",
 		"attributes:\n    \"acct\"<blob>=\"x\"\npassword: \"v\"": "v",
 		"password: \n": "",
+		// A printable value that looks like hex stays text.
+		"password: \"0x41\"\n":              "0x41",
+		"password: \" padded \"\n":          " padded ",
+		"password: 0xC3BC \"\\303\\274\"\n": "ü",
 	} {
 		got, err := parsePassword(out)
 		require.NoError(t, err, out)
@@ -155,6 +159,49 @@ func TestParsePassword(t *testing.T) {
 	assert.Error(t, err)
 	_, err = parsePassword("password: 0xZZ  \"\"\n")
 	assert.Error(t, err)
+	_, err = parsePassword("password: <NULL>\n")
+	assert.ErrorContains(t, err, "unknown form")
+}
+
+// security -i runs the rest of a line longer than its buffer as a further
+// command: crannog never sends one, and the value stays out of the error.
+func TestSetRefusesALineSecurityWouldSplit(t *testing.T) {
+	dir := fakeSecurity(t)
+	k := Keychain{Path: path}
+	value := strings.Repeat("v", 2000)
+	err := k.Set("crannog global", "x", "x", value)
+	require.Error(t, err)
+	rest := len(`add-generic-password -U -s "crannog global" -a "x" -l "x" -X  "` + path + `"`)
+	assert.EqualError(t, err, fmt.Sprintf("the value is too long for crannog's keychain: security takes at most %d bytes of it here", (lineBuffer-2-rest)/2))
+	assert.NotContains(t, err.Error(), "7676")
+	_, statErr := testfs.Root(t, dir).Stat("stdin")
+	assert.ErrorIs(t, statErr, fs.ErrNotExist, "nothing was sent")
+
+	write(t, dir, "find", "password: \""+value[:1000]+"\"\n")
+	require.NoError(t, k.Set("crannog global", "x", "x", value[:1000]))
+	assert.Less(t, len(read(t, dir, "stdin")), lineBuffer)
+}
+
+// security -i quotes with " and ' and escapes with \.
+func TestQuotedWordsRefuseWhatSecurityParses(t *testing.T) {
+	fakeSecurity(t)
+	for _, label := range []string{`a"b`, `a'b`, `a\b`, "a\nb"} {
+		assert.ErrorContains(t, Keychain{Path: path}.Set("crannog global", "x", label, "v"), "cannot be passed to security", label)
+	}
+}
+
+func TestSetReportsWhatSecurityPrints(t *testing.T) {
+	dir := fakeSecurity(t)
+	write(t, dir, "interactive", "security: SecKeychainItemCreateFromContent: The specified keychain could not be found.\n")
+	assert.EqualError(t, Keychain{Path: path}.Set("crannog global", "x", "x", "v"),
+		"security: SecKeychainItemCreateFromContent: The specified keychain could not be found.")
+}
+
+func TestLoginPasswordMustNotBeEmpty(t *testing.T) {
+	dir := fakeSecurity(t)
+	write(t, dir, "find", "password: \"\"\n")
+	_, err := LoginPassword()
+	assert.ErrorContains(t, err, "is empty")
 }
 
 func TestItems(t *testing.T) {

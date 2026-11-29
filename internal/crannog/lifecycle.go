@@ -153,8 +153,8 @@ func (m *Manager) prepareHost(cfg *config.Config) error {
 			return err
 		}
 	}
-	// The only access outside the anchors (ADR 0013): approved mount
-	// sources are checked to exist, the runtime mounts them.
+	// Outside the anchors (ADR 0013): approved mount sources are checked
+	// to exist, the runtime mounts them.
 	for _, mt := range cfg.Mounts {
 		if _, err := os.Stat(mt.Source); err != nil {
 			return fmt.Errorf("mount source %s: %w", mt.Source, err)
@@ -300,7 +300,9 @@ func (m *Manager) start(t *target, st status) error {
 		return err
 	}
 	// A proxy that just started has an empty tmpfs: it gets its secrets
-	// before the crannog starts (ADR 0033).
+	// before the crannog starts (ADR 0033). One that kept running without
+	// its crannog, e.g. after a start that ended before this, self-repair
+	// stopped.
 	if !st.proxyRunning() {
 		if err := m.syncSecrets(t); err != nil {
 			return err

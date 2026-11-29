@@ -38,21 +38,17 @@ found by programs that scan for secrets and ends up in backups.
   ([ADR 0006](0006-repository-layout.md)). The keychain never locks
   itself; it is locked after a restart, and crannog unlocks it again.
 - **Through `/usr/bin/security`:** no cgo. Passwords and values go on the
-  standard input of `security -i`, never into a process's arguments;
-  values are read with `-g`. crannog's own signature does not matter, so
-  an update of crannog asks nothing.
+  standard input of `security -i`, never into a process's arguments.
+  crannog's own signature does not matter, so an update of crannog asks
+  nothing.
 - **In the proxy, a tmpfs:** the proxy has a tmpfs at
   `/etc/iron-proxy/secrets`, under its read-only directory. crannog writes
   the secrets that apply to the crannog there through `container exec` on
-  stdin, removes the others and reloads the proxy: when the proxy starts,
-  before the crannog starts, when `secret set` or `forget` changes a
-  secret a running proxy uses, and on `crannog apply`. Plaintext exists
-  only in the proxy's memory.
-- **Lifecycle:** `destroy` deletes the crannog's own level. Removing a
-  repository's secrets with it stays possible by the id in the service;
-  cleanup of repositories is later work.
-- **Every rule sets `require_tls`**, so a secret never travels over plain
-  HTTP ([ADR 0009](0009-iron-proxy-proxy-causeway.md)).
+  stdin, removes the others and reloads the proxy, whenever what applies
+  to a running proxy changes ([secret](../features/secret.md#the-proxy)).
+  Plaintext exists only in the proxy's memory.
+- **Lifecycle:** `destroy` deletes the crannog's own level. A repository's
+  secrets can be removed with it by the id in the service.
 
 The [spike](../spikes/proxy-secrets/README.md) confirmed the tmpfs and the
 keychain in Seatbelt without a dialog.
@@ -81,6 +77,8 @@ keychain in Seatbelt without a dialog.
   an account.
 - **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
   understand iron-proxy's rule format.
+- **Reading values with `security -w`:** it prints a value that is not
+  printable as bare hex, which cannot be told from a value that is hex.
 
 ## Consequences
 
@@ -97,3 +95,7 @@ keychain in Seatbelt without a dialog.
   destroyed and checked out again. Nothing is migrated before the first
   release.
 - Starting a proxy with secrets takes an `exec` per secret and a reload.
+- A value is at most 1.5 KiB: it goes as hex on one command line of
+  `security -i`, which reads at most 4 KiB and would run the rest as
+  further commands. Tokens fit; private keys or large JSON credentials
+  do not.

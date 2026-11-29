@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/keychain"
@@ -16,15 +17,21 @@ import (
 	"github.com/hettiger/crannog/internal/repository"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/secret"
-	"github.com/hettiger/crannog/internal/slug"
+	"github.com/hettiger/crannog/internal/session"
 )
 
 // secretsDirInProxy is the tmpfs in the proxy that holds the secrets of
 // the crannog, one file per name (ADR 0033).
 const secretsDirInProxy = "/etc/iron-proxy/secrets"
 
-// maxSecretSize bounds a secret's value.
-const maxSecretSize = 64 << 10
+// maxSecretSize bounds a secret's value. It goes as hex on a command line
+// of security -i, which takes at most 4 KiB (package keychain); with the
+// label bounded by maxLabelSize, 1.5 KiB fit.
+const maxSecretSize = 1536
+
+// maxLabelSize bounds the label of a keychain item, which only describes
+// it.
+const maxLabelSize = 256
 
 // Keychain is crannog's keychain of secrets in ~/.crannog (package
 // keychain). Tests use a fake.
@@ -37,7 +44,8 @@ type Keychain interface {
 	Unlock() error
 	Set(service, account, label, value string) error
 	Get(service, account string) (string, bool, error)
-	Delete(service, account string) (bool, error)
+	// Delete deletes an item; a missing one is no error.
+	Delete(service, account string) error
 	Items() ([]keychain.Item, error)
 }
 
@@ -131,9 +139,9 @@ func (m *Manager) secretItems() ([]secret.Item, error) {
 	return out, nil
 }
 
-// checkTmpfsScript fails unless $1 is a tmpfs: crannog writes secrets
+// checkTmpfsScript prints tmpfs if $1 is a tmpfs: crannog writes secrets
 // nowhere else.
-const checkTmpfsScript = `grep -q "^[^ ]* $1 tmpfs " /proc/mounts`
+const checkTmpfsScript = `if grep -q "^[^ ]* $1 tmpfs " /proc/mounts; then echo tmpfs; fi`
 
 // writeSecretScript writes stdin to the secret $2 in the directory $1,
 // readable by the proxy's user only.
@@ -165,7 +173,11 @@ func (m *Manager) syncSecrets(t *target) error {
 	}
 	uses := secret.Resolve(items, t.repoID, t.names.Slug)
 	if len(uses) > 0 {
-		if _, err := m.exec(t.names.Proxy, runtime.ExecOptions{}, "sh", "-c", checkTmpfsScript, "sh", secretsDirInProxy); err != nil {
+		out, err := m.exec(t.names.Proxy, runtime.ExecOptions{}, "sh", "-c", checkTmpfsScript, "sh", secretsDirInProxy)
+		if err != nil {
+			return fmt.Errorf("checking the tmpfs of the proxy of the crannog of %s: %w", t.branch, err)
+		}
+		if strings.TrimSpace(string(out)) != "tmpfs" {
 			return fmt.Errorf("the proxy of the crannog of %s has no tmpfs at %s, and crannog writes secrets nowhere else", t.branch, secretsDirInProxy)
 		}
 	}
@@ -224,14 +236,13 @@ func (m *Manager) forgetCrannogSecrets(t *target) error {
 		return err
 	}
 	l := secret.CrannogLevel(t.repoID, t.names.Slug)
+	var errs []error
 	for _, it := range items {
 		if it.Level == l {
-			if _, err := m.Keychain.Delete(l.Service(), it.Name); err != nil {
-				return err
-			}
+			errs = append(errs, m.Keychain.Delete(l.Service(), it.Name))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // needRepo returns why there is no repository, if there is none.
@@ -333,7 +344,7 @@ func (m *Manager) SetSecret(name string, kind secret.Kind, branchArg string, val
 		return errors.New("the value is empty")
 	}
 	if len(v) > maxSecretSize {
-		return fmt.Errorf("the value is larger than %d KiB", maxSecretSize>>10)
+		return fmt.Errorf("the value is larger than %d bytes, the most crannog's keychain takes", maxSecretSize)
 	}
 	before, err := m.secretItems()
 	if err != nil {
@@ -346,20 +357,29 @@ func (m *Manager) SetSecret(name string, kind secret.Kind, branchArg string, val
 	if err := m.Keychain.Set(sc.level.Service(), name, labelText(label), v); err != nil {
 		return err
 	}
-	after := append(slices.Clone(before), secret.Item{Level: sc.level, Name: name})
 	m.UI.Printf("%s is set %s.\n", name, sc.where)
+	after, err := m.secretItems()
+	if err != nil {
+		return err
+	}
 	m.printOverrides(name, sc.level, after)
 	return m.propagate(name, []secret.Level{sc.level}, before, after)
 }
 
-// labelText keeps what security -i cannot carry out of a label.
+// labelText keeps what security -i cannot carry out of a label, and
+// shortens it to maxLabelSize bytes.
 func labelText(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r == '"' || r == '\\' || r < 0x20 || r == 0x7f {
+	s = strings.Map(func(r rune) rune {
+		if keychain.Unquotable(r) {
 			return '?'
 		}
 		return r
-	}, s)
+	}, strings.ToValidUTF8(s, "?"))
+	for len(s) > maxLabelSize {
+		_, size := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-size]
+	}
+	return s
 }
 
 // printOverrides lists the more specific levels that hide a secret just
@@ -394,6 +414,12 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 	}
 	var scopes []scope
 	if len(kinds) == 0 {
+		if branchArg != "" {
+			// A branch names a crannog: without a repository, there is none.
+			if err := m.needRepo(); err != nil {
+				return err
+			}
+		}
 		scopes = append(scopes, scope{level: secret.GlobalLevel(), where: "globally"})
 		if m.Repo != nil {
 			for _, k := range []secret.Kind{secret.Repository, secret.Crannog} {
@@ -429,26 +455,33 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 	}
 	var removed []secret.Level
 	var where, notWhere []string
+	var errs []error
 	for _, sc := range scopes {
 		if !slices.Contains(before, secret.Item{Level: sc.level, Name: name}) {
 			notWhere = append(notWhere, sc.where)
 			continue
 		}
-		if _, err := m.Keychain.Delete(sc.level.Service(), name); err != nil {
-			return err
+		// The levels forgotten before a failure still reach the proxies.
+		if err := m.Keychain.Delete(sc.level.Service(), name); err != nil {
+			errs = append(errs, err)
+			continue
 		}
 		removed = append(removed, sc.level)
 		where = append(where, sc.where)
 	}
 	if len(removed) == 0 {
-		return fmt.Errorf("%s is not set %s", name, joinOr(notWhere))
+		if len(errs) > 0 {
+			return errors.Join(errs...)
+		}
+		return fmt.Errorf("%s is not set %s", name, joinList(notWhere, "or"))
 	}
-	after := slices.DeleteFunc(slices.Clone(before), func(it secret.Item) bool {
-		return it.Name == name && slices.Contains(removed, it.Level)
-	})
-	m.UI.Printf("%s is forgotten %s.\n", name, joinAnd(where))
+	m.UI.Printf("%s is forgotten %s.\n", name, joinList(where, "and"))
+	after, err := m.secretItems()
+	if err != nil {
+		return errors.Join(append(errs, err)...)
+	}
 	m.printFallback(name, removed, after)
-	return m.propagate(name, removed, before, after)
+	return errors.Join(append(errs, m.propagate(name, removed, before, after))...)
 }
 
 // printFallback says which level replaces the most specific level
@@ -481,18 +514,12 @@ func (m *Manager) secretOf(name string, l secret.Level) string {
 	return name + " of " + m.repoDisplay(l.RepoID)
 }
 
-func joinAnd(parts []string) string {
+// joinList joins parts as in "a, b and c", with conj for "and".
+func joinList(parts []string, conj string) string {
 	if len(parts) <= 1 {
 		return strings.Join(parts, "")
 	}
-	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
-}
-
-func joinOr(parts []string) string {
-	if len(parts) <= 1 {
-		return strings.Join(parts, "")
-	}
-	return strings.Join(parts[:len(parts)-1], ", ") + " or " + parts[len(parts)-1]
+	return strings.Join(parts[:len(parts)-1], ", ") + " " + conj + " " + parts[len(parts)-1]
 }
 
 // crannogRef is a crannog of any repository, found by its host directory.
@@ -509,22 +536,12 @@ func (m *Manager) allCrannogs() ([]crannogRef, error) {
 	}
 	var out []crannogRef
 	for _, id := range ids {
-		r, err := m.CrannogHome.OpenDir(home.CrannogsPath(id), false)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
+		slugs, err := m.hostDirSlugs(id)
 		if err != nil {
 			return nil, err
 		}
-		entries, err := fs.ReadDir(r.FS(), ".")
-		r.Close()
-		if err != nil {
-			return nil, err
-		}
-		for _, e := range entries {
-			if e.IsDir() && slug.Valid(e.Name()) {
-				out = append(out, crannogRef{repoID: id, slug: e.Name()})
-			}
+		for _, sl := range slugs {
+			out = append(out, crannogRef{repoID: id, slug: sl})
 		}
 	}
 	return out, nil
@@ -610,7 +627,9 @@ func (m *Manager) updateProxy(c crannogRef, n naming.Names) (string, error) {
 	}
 	t := &target{branch: branch, repoID: c.repoID, names: n, dir: d}
 	lock, err := d.lockExisting(m.waiting(t))
-	if errors.Is(err, fs.ErrNotExist) {
+	// Destroyed meanwhile, or checked out again: a new proxy reads the
+	// keychain when it starts.
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, session.ErrReplaced) {
 		return "", nil
 	}
 	if err != nil {
@@ -624,8 +643,7 @@ func (m *Manager) updateProxy(c crannogRef, n naming.Names) (string, error) {
 	if err := m.syncSecrets(t); err != nil {
 		return "", err
 	}
-	where, _ := m.levelDisplay(secret.CrannogLevel(c.repoID, c.slug))
-	return where, nil
+	return m.repoDisplay(c.repoID) + ", " + branch, nil
 }
 
 func pluralWord(n int, one, many string) string {

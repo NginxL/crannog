@@ -194,8 +194,11 @@ func (f *fakeRuntime) Exec(ctx context.Context, name string, o runtime.ExecOptio
 		f.files[args[4]] = string(data)
 		return nil, err
 	}
-	if len(args) == 5 && args[2] == checkTmpfsScript && !slices.Contains(f.specs[name].Tmpfs, args[4]) {
-		return nil, errors.New("exit status 1")
+	if len(args) == 5 && args[2] == checkTmpfsScript {
+		if slices.Contains(f.specs[name].Tmpfs, args[4]) {
+			return []byte("tmpfs\n"), nil
+		}
+		return nil, nil
 	}
 	if len(args) == 6 && args[2] == writeSecretScript {
 		data, err := io.ReadAll(o.Stdin)
@@ -437,6 +440,8 @@ type fakeKeychain struct {
 	// noLogin simulates a login keychain without crannog's item.
 	noLogin bool
 	created int
+	// deleteFails makes deleting the items of these services fail.
+	deleteFails map[string]bool
 }
 
 func (k *fakeKeychain) Create() error {
@@ -467,11 +472,12 @@ func (k *fakeKeychain) Get(service, account string) (string, bool, error) {
 	return v, ok, nil
 }
 
-func (k *fakeKeychain) Delete(service, account string) (bool, error) {
-	it := keychain.Item{Service: service, Account: account}
-	_, ok := k.items[it]
-	delete(k.items, it)
-	return ok, nil
+func (k *fakeKeychain) Delete(service, account string) error {
+	if k.deleteFails[service] {
+		return fmt.Errorf("security delete-generic-password: %s cannot be deleted", service)
+	}
+	delete(k.items, keychain.Item{Service: service, Account: account})
+	return nil
 }
 
 func (k *fakeKeychain) Items() ([]keychain.Item, error) {

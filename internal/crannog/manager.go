@@ -87,19 +87,18 @@ type TCPChecker interface {
 
 // New returns a manager for the repository of the current directory.
 func New(u *ui.UI) (*Manager, error) {
-	m, err := NewOutsideRepository(u)
-	if err != nil {
-		return nil, err
-	}
-	if err := m.needRepo(); err != nil {
-		return nil, err
-	}
-	return m, nil
+	return newManager(u, true)
 }
 
 // NewOutsideRepository returns a manager like New, also outside a
 // repository: then Repo is nil, and what needs one fails with the reason.
 func NewOutsideRepository(u *ui.UI) (*Manager, error) {
+	return newManager(u, false)
+}
+
+// newManager returns a manager; with needRepo, outside a repository it
+// fails before it opens ~/.crannog.
+func newManager(u *ui.UI, needRepo bool) (*Manager, error) {
 	containerCLI, err := runtime.LookPathCLI()
 	if err != nil {
 		return nil, err
@@ -109,6 +108,9 @@ func NewOutsideRepository(u *ui.UI) (*Manager, error) {
 		return nil, err
 	}
 	repo, repoErr := repository.Open(cwd)
+	if repoErr != nil && needRepo {
+		return nil, repoErr
+	}
 	h, err := home.OpenCrannogHome()
 	if err != nil {
 		return nil, err

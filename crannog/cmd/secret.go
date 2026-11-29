@@ -168,15 +168,27 @@ func listSecretPlaces(cmd *cobra.Command, m *crannog.Manager, name string) error
 }
 
 // secretArgs checks the arguments of set and forget: a name, and a
-// branch only with --crannog or --all.
+// branch only for --crannog or, for forget, --all, its default.
 func secretArgs(cmd *cobra.Command, args []string) error {
 	if err := cobra.RangeArgs(1, 2)(cmd, args); err != nil {
 		return err
 	}
-	if len(args) == 2 && !secretCrannog && !secretAll {
+	if len(args) == 2 && !takesBranch(cmd) {
+		if cmd.Name() == "forget" {
+			return errors.New("a branch needs --all (-a) or --crannog (-c)")
+		}
 		return errors.New("a branch needs --crannog (-c)")
 	}
 	return nil
+}
+
+// takesBranch reports whether the level of set or forget takes a branch:
+// --crannog, and for forget --all, also when it is not given.
+func takesBranch(cmd *cobra.Command) bool {
+	if cmd.Name() == "forget" {
+		return !secretGlobal && !secretRepository
+	}
+	return secretCrannog
 }
 
 // completeSecretArgs completes the name, then the branch of --crannog or
@@ -185,7 +197,7 @@ func completeSecretArgs(cmd *cobra.Command, args []string, toComplete string) ([
 	if len(args) == 0 {
 		return completeFirstArg(secretNames)(cmd, args, toComplete)
 	}
-	if len(args) == 1 && (secretCrannog || secretAll) {
+	if len(args) == 1 && takesBranch(cmd) {
 		return completeFirstArg(startBranches)(cmd, nil, toComplete)
 	}
 	return nil, cobra.ShellCompDirectiveNoFileComp
@@ -231,6 +243,10 @@ func readSecretValue(name string) func() (string, error) {
 			fmt.Fprintf(os.Stderr, "Value of %s: ", name)
 			b, err := term.ReadPassword(fd)
 			fmt.Fprintln(os.Stderr)
+			if errors.Is(err, io.EOF) {
+				// Ctrl-D on an empty line: no value.
+				return "", nil
+			}
 			return string(b), err
 		}
 		b, err := io.ReadAll(io.LimitReader(os.Stdin, maxSecretInput+1))

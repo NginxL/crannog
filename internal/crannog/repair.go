@@ -37,7 +37,7 @@ func (m *Manager) selfRepair() error {
 	for s := range remotes {
 		slugs[s] = true
 	}
-	dirs, err := m.hostDirSlugs()
+	dirs, err := m.hostDirSlugs(m.Repo.ID)
 	if err != nil {
 		return err
 	}

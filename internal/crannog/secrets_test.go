@@ -3,7 +3,9 @@ package crannog
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -318,4 +320,178 @@ func TestRepoDisplay(t *testing.T) {
 	testfs.WriteFile(t, r, home.PathFile, filepath.Join(f.m.UserHome, "code", "shop", ".git")+"\n", 0o644)
 	assert.Equal(t, filepath.Join("~", "code", "shop"), f.m.repoDisplay(otherRepoID))
 	assert.False(t, f.m.repoExists(otherRepoID), "the recorded directory is gone")
+}
+
+// inOtherRepo returns a crannog of branch in another repository, created
+// like existing.
+func (f *fixture) inOtherRepo(branch string) *target {
+	f.t.Helper()
+	saved := f.m
+	defer func() { f.m = saved }()
+	m := *f.m
+	repo := *f.m.Repo
+	repo.ID = otherRepoID
+	m.Repo = &repo
+	f.m = &m
+	return f.existing(branch, defaultSetup(f.t))
+}
+
+// A global secret reaches running proxies in every repository; a
+// repository's secret only those of that repository.
+func TestSecretsReachOtherRepositories(t *testing.T) {
+	f := newFixture(t)
+	main := f.existing("main", defaultSetup(t))
+	other := f.inOtherRepo("main")
+	f.running(main)
+	f.running(other)
+	repo := f.m.repoDisplay(f.m.Repo.ID)
+
+	f.set("a", secret.Global, "", "g")
+	assert.Contains(t, f.out.String(), "Updated the running proxies:\n  "+repo+", main\n  repository fedcba98, main\n")
+	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(other))
+
+	// A crannog of the other repository does not override this one.
+	require.NoError(t, f.kc.Set(secret.CrannogLevel(otherRepoID, other.names.Slug).Service(), "a", "a", "c"))
+	f.out.Reset()
+	f.set("a", secret.Repository, "", "r")
+	assert.NotContains(t, f.out.String(), "Overridden in")
+	assert.Contains(t, f.out.String(), "Updated the running proxy:\n  "+repo+", main\n")
+	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
+	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(other), "the other repository's proxy is left alone")
+}
+
+func TestForgetSecretFallsBackToTheRepository(t *testing.T) {
+	f := newFixture(t)
+	main := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Repository, "", "r")
+	f.set("a", secret.Crannog, "", "c")
+	f.running(main)
+	f.out.Reset()
+	repo := f.m.repoDisplay(f.m.Repo.ID)
+
+	require.NoError(t, f.m.ForgetSecret("a", []secret.Kind{secret.Crannog}, ""))
+	assert.Contains(t, f.out.String(), "a is forgotten for the crannog of main.\nThe crannog of main now uses a of "+repo+".\n")
+	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
+}
+
+// forget -c needs no existing crannog: the secrets of a destroyed one can
+// still be removed.
+func TestForgetSecretOfAGoneCrannog(t *testing.T) {
+	f := newFixture(t)
+	main := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Crannog, "main", "c")
+	require.NoError(t, main.dir.removeAll())
+
+	require.NoError(t, f.m.ForgetSecret("a", []secret.Kind{secret.Crannog}, "main"))
+	assert.Empty(t, f.kc.items)
+}
+
+// A level that cannot be deleted does not keep the others from being
+// forgotten, and from reaching the proxies.
+func TestForgetSecretGoesOnAfterAFailure(t *testing.T) {
+	f := newFixture(t)
+	main := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Global, "", "g")
+	f.set("a", secret.Repository, "", "r")
+	f.set("a", secret.Crannog, "", "c")
+	f.running(main)
+	f.kc.deleteFails = map[string]bool{secret.RepositoryLevel(f.m.Repo.ID).Service(): true}
+	f.out.Reset()
+
+	err := f.m.ForgetSecret("a", nil, "")
+	assert.ErrorContains(t, err, "cannot be deleted")
+	assert.Contains(t, f.out.String(), "a is forgotten globally and for the crannog of main.")
+	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
+}
+
+// Outside a repository, only the global level is there.
+func TestSecretsOutsideARepository(t *testing.T) {
+	f := newFixture(t)
+	f.existing("main", defaultSetup(t))
+	f.set("a", secret.Global, "", "g")
+	f.set("b", secret.Repository, "", "r")
+	m := *f.m
+	m.Repo = nil
+	m.repoErr = errors.New("not in a git worktree: x")
+
+	uses, _, err := m.Secrets("", false)
+	require.NoError(t, err)
+	assert.Equal(t, []SecretUse{{Name: "a", Used: secret.Global}}, uses)
+	_, _, err = m.Secrets("main", true)
+	assert.EqualError(t, err, "not in a git worktree: x")
+
+	assert.EqualError(t, m.ForgetSecret("a", nil, "main"), "not in a git worktree: x", "a branch needs a repository")
+	require.NoError(t, m.ForgetSecret("a", nil, ""))
+	assert.Contains(t, f.out.String(), "a is forgotten globally.")
+	assert.Len(t, f.kc.items, 1, "the repository's b stays")
+}
+
+func TestSetSecretValueLimits(t *testing.T) {
+	f := newFixture(t)
+	var called bool
+	assert.EqualError(t, f.m.SetSecret("a", secret.Global, "", value(strings.Repeat("v", maxSecretSize+1), &called)),
+		"the value is larger than 1536 bytes, the most crannog's keychain takes")
+	assert.EqualError(t, f.m.SetSecret("a", secret.Global, "", func() (string, error) { return "", errors.New("no tty") }), "no tty")
+	assert.Empty(t, f.kc.items)
+	f.set("a", secret.Global, "", strings.Repeat("v", maxSecretSize))
+}
+
+// A label keeps what security -i can carry, within maxLabelSize bytes.
+func TestLabelText(t *testing.T) {
+	assert.Equal(t, "a (~/code/O?Brien, feature/?x?)", labelText("a (~/code/O'Brien, feature/\"x\\)"))
+	long := labelText(strings.Repeat("ü", maxLabelSize))
+	assert.LessOrEqual(t, len(long), maxLabelSize)
+	assert.True(t, utf8.ValidString(long))
+}
+
+// A proxy that kept running without its crannog, e.g. after a start that
+// ended before its sync, has its secrets once the crannog starts:
+// self-repair stops it first.
+func TestStartSyncsAProxyLeftRunning(t *testing.T) {
+	f := newFixture(t)
+	stubHelper(t)
+	tg := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Global, "", "g")
+	f.rt.containers[tg.names.Proxy].State = runtime.StateRunning
+
+	_, err := f.m.Checkout("", []string{"true"})
+	require.NoError(t, err, f.out.String())
+	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(tg))
+}
+
+// A failing check is not taken for a missing tmpfs.
+func TestTmpfsCheckFailure(t *testing.T) {
+	f := newFixture(t)
+	tg := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Global, "", "g")
+	f.running(tg)
+	f.rt.execHook = func(name string, args []string) error {
+		if len(args) > 2 && args[2] == checkTmpfsScript {
+			return errors.New("daemon gone")
+		}
+		return nil
+	}
+	err := f.m.syncSecrets(tg)
+	assert.ErrorContains(t, err, "checking the tmpfs of the proxy of the crannog of main: daemon gone")
+	assert.NotContains(t, err.Error(), "no tmpfs")
+}
+
+// security follows a symlink: crannog's keychain must be a regular file.
+func TestKeychainMustBeARegularFile(t *testing.T) {
+	f := newFixture(t)
+	require.NoError(t, f.m.CrannogHome.Root.Symlink("elsewhere", home.SecretsKeychain))
+	_, err := f.m.SecretNames()
+	assert.ErrorContains(t, err, "is not a regular file")
+}
+
+// apply leaves a stopped proxy alone.
+func TestApplyWithAStoppedProxy(t *testing.T) {
+	f := newFixture(t)
+	tg := f.existing("main", defaultSetup(t))
+	f.set("a", secret.Global, "", "g")
+	f.rt.calls = nil
+	require.NoError(t, f.m.Apply(""))
+	assert.NotContains(t, f.out.String(), "Gave the proxy")
+	assert.Nil(t, f.proxySecrets(tg))
+	assert.Empty(t, f.rt.callsWith("exec "+tg.names.Proxy))
 }

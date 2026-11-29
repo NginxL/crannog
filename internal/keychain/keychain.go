@@ -35,6 +35,14 @@ const (
 // password of crannog's keychain.
 var ErrNoLoginItem = errors.New(`your login keychain has no item "` + LoginService + `" with the password of crannog's keychain; run install.sh again: curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash`)
 
+// lineBuffer is the size of the buffer security -i reads a command line
+// into, with its newline. It runs the rest of a longer line as a further
+// command, so crannog never sends one.
+const lineBuffer = 4096
+
+// errLineTooLong says that a command line does not fit into lineBuffer.
+var errLineTooLong = fmt.Errorf("the command for security is longer than %d bytes", lineBuffer-2)
+
 // exitNotFound is the exit code of security for a missing item
 // (errSecItemNotFound).
 const exitNotFound = 44
@@ -97,10 +105,22 @@ func (k Keychain) Unlock(password string) error {
 	return quiet(interactive(cmd))
 }
 
-// Set adds the item, or replaces the value of an existing one.
+// Set adds the item, or replaces the value of an existing one. The value
+// goes as hex on the command line of security -i, which bounds it to
+// about 1.9 KB, less the length of the other words.
 func (k Keychain) Set(service, account, label, value string) error {
-	cmd, err := command("add-generic-password", "-U", "-s", quoted(service), "-a", quoted(account),
-		"-l", quoted(label), "-X", hex.EncodeToString([]byte(value)), quoted(k.Path))
+	line := func(hexValue string) (string, error) {
+		return command("add-generic-password", "-U", "-s", quoted(service), "-a", quoted(account),
+			"-l", quoted(label), "-X", hexValue, quoted(k.Path))
+	}
+	cmd, err := line(hex.EncodeToString([]byte(value)))
+	if errors.Is(err, errLineTooLong) {
+		rest, err := line("")
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("the value is too long for crannog's keychain: security takes at most %d bytes of it here", max(0, (lineBuffer-2-len(rest))/2))
+	}
 	if err != nil {
 		return err
 	}
@@ -122,16 +142,16 @@ func (k Keychain) Get(service, account string) (string, bool, error) {
 	return find(k.Path, service, account)
 }
 
-// Delete deletes an item and returns whether it existed.
-func (k Keychain) Delete(service, account string) (bool, error) {
+// Delete deletes an item; a missing one is no error.
+func (k Keychain) Delete(service, account string) error {
 	if err := arguments(service, account); err != nil {
-		return false, err
+		return err
 	}
 	_, code, err := run("delete-generic-password", "-s", service, "-a", account, k.Path)
 	if code == exitNotFound {
-		return false, nil
+		return nil
 	}
-	return err == nil, err
+	return err
 }
 
 // Items lists the generic passwords of the keychain, without their
@@ -212,7 +232,7 @@ func quiet(out string, err error) error {
 		return err
 	}
 	if out != "" {
-		return fmt.Errorf("security: %s", out)
+		return errors.New("security: " + strings.TrimPrefix(out, "security: "))
 	}
 	return nil
 }
@@ -254,8 +274,9 @@ type token struct {
 
 func quoted(s string) token { return token{s: s, quoted: true} }
 
-// command builds a command line for security -i. Quoted words may not
-// contain what the line's quoting cannot carry.
+// command builds a command line for security -i, which must fit into
+// lineBuffer. Quoted words may not contain what the line's quoting cannot
+// carry.
 func command(words ...any) (string, error) {
 	var parts []string
 	for _, w := range words {
@@ -263,16 +284,25 @@ func command(words ...any) (string, error) {
 		case string:
 			parts = append(parts, w)
 		case token:
-			if strings.ContainsAny(w.s, "\"\\") || strings.ContainsFunc(w.s, isControl) {
+			if strings.ContainsFunc(w.s, Unquotable) {
 				return "", fmt.Errorf("%q contains a character that cannot be passed to security", w.s)
 			}
 			parts = append(parts, `"`+w.s+`"`)
 		}
 	}
-	return strings.Join(parts, " "), nil
+	line := strings.Join(parts, " ")
+	if len(line)+len("\n") >= lineBuffer {
+		return "", errLineTooLong
+	}
+	return line, nil
 }
 
-func isControl(r rune) bool { return r < 0x20 || r == 0x7f }
+// Unquotable reports whether a quoted word of security -i cannot carry r:
+// security -i quotes with " and ', escapes with \ and ends a line at a
+// newline.
+func Unquotable(r rune) bool {
+	return r == '"' || r == '\'' || r == '\\' || r < 0x20 || r == 0x7f
+}
 
 // arguments fails for a service or account that would be read as an
 // option (ADR 0031) or is empty.

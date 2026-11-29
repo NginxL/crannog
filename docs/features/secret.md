@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0030](../decisions/0030-seatbelt.md), [0031](../decisions/0031-process-starts.md), [0033](../decisions/0033-proxy-secrets.md)
+- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0027](../decisions/0027-cli-commands.md), [0030](../decisions/0030-seatbelt.md), [0031](../decisions/0031-process-starts.md), [0033](../decisions/0033-proxy-secrets.md)
 
 ## Summary
 
@@ -20,9 +20,9 @@ crannog secret list <name>
 
 `-g` (`--global`) is the global level, `-r` (`--repository`) the current
 repository, `-c` (`--crannog`) the crannog of `branch`, by default the
-checked-out one. `set` defaults to `-g`, `forget` to `-a` (`--all`):
-globally, the current repository and the crannog of `branch`. `-g` works
-outside a repository. Names complete, and after `-c` or `-a` branches;
+checked-out one. `set` defaults to `-g`, `forget` to `-a` (`--all`), also
+with a branch: globally, the current repository and the crannog of
+`branch`. `-g` works outside a repository. Names complete, and after `-c` or `-a` branches;
 completing names unlocks crannog's keychain.
 
 A name has letters, digits, `.`, `_` and `-`, starts with a letter or
@@ -50,7 +50,8 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
    that points to `install.sh`.
 3. Reads the value: hidden, from the terminal; from a pipe, all of stdin
    without one trailing newline (`\n` or `\r\n`). Empty or larger than
-   64 KiB is an error.
+   1.5 KiB (1536 bytes) is an error: the value goes as hex on one command
+   line of `security -i`, which reads at most 4 KiB.
 4. Stores it and prints `<name> is set globally.`, `… for <repository>.`
    or `… for the crannog of <branch>.`, then where more specific levels
    override it:
@@ -62,8 +63,8 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
      ~/code/acme/api, feature/x (crannog)
    ```
 
-5. Updates the running proxies whose crannog uses this level for the name
-   and lists them. A proxy that cannot be updated is an error after the
+5. Updates the running proxies, in all repositories, whose crannog uses
+   this level for the name and lists them. A proxy that cannot be updated is an error after the
    others; the secret stays set, `crannog apply` repairs it.
 
 ### forget
@@ -72,7 +73,9 @@ Deletes the name from the levels given, and says from which:
 `github-token is forgotten for ~/code/acme/shop.` If a less specific level
 takes over, it says so: `The crannogs of ~/code/acme/shop now use the
 global github-token.` Then it updates the running proxies like `set`. A
-name set on none of the levels is an error. Other repositories and
+name set on none of the levels is an error. A level that cannot be
+deleted is an error after the others are forgotten and their proxies
+updated. Outside a repository, a branch is an error. Other repositories and
 crannogs keep theirs. Unlike `set`, `-c` needs no existing crannog, so the
 secrets of a destroyed one can still be removed, e.g. after `destroy`
 could not delete them.
@@ -103,9 +106,9 @@ proxy's user only, then removes the files of other names and reloads the
 proxy. It does so when the proxy starts (before the crannog), when `set`
 or `forget` change what a running proxy uses, and on
 [apply](apply.md) if the proxy runs. It writes only into a tmpfs: a proxy
-without one, from a crannog created before secrets, is an error; such a
-crannog is destroyed and checked out again. Without crannog's keychain,
-nothing runs.
+without one, from a crannog created before secrets, is an error once a
+secret applies to it; such a crannog is destroyed and checked out again.
+Without crannog's keychain, nothing runs.
 
 [destroy](destroy.md) deletes the crannog's own secrets.
 
@@ -115,7 +118,8 @@ nothing runs.
 never locks itself. Each secret is a generic password with the service
 `crannog global`, `crannog repository <id>` or
 `crannog crannog <id>/<slug>`, the name as account, and a label such as
-`github-token (~/code/acme/shop, feature/x)`. crannog runs
+`github-token (~/code/acme/shop, feature/x)`, at most 256 bytes, with `?`
+for `"`, `'`, `\` and control characters. crannog runs
 `/usr/bin/security` for it, with passwords and values on the stdin of
 `security -i`, never as arguments. Removing `~/.crannog` removes the
 keychain; the item "crannog keychain" in the login keychain stays.
