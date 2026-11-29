@@ -289,7 +289,7 @@ func TestApplyRebuildsAndLeavesTheCrannogStopped(t *testing.T) {
 		"build " + next.ImageName(),
 		"exec " + tg.names.Container + " sh",
 		"delete " + tg.names.Container + " " + tg.names.Proxy,
-		"create " + tg.names.Proxy + " " + "docker.io/ironsh/iron-proxy:0.54.0@sha256:6d074be2de9188f88d08013788d5500fb4de8557f16c2e5b27af4d8d2cb1e3fb",
+		"create " + tg.names.Proxy + " " + "docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573",
 		"create " + tg.names.Container + " " + next.ImageName(),
 	}, f.rt.calls, "the image is built and the session ended before the old containers go")
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[tg.names.Container].State)
@@ -303,7 +303,7 @@ func TestApplyRebuildsAndLeavesTheCrannogStopped(t *testing.T) {
 func TestCheckoutRecreatesMissingObjects(t *testing.T) {
 	s := defaultSetup(t)
 	changed := with(s, "container/extra", "x")
-	proxyImage := "docker.io/ironsh/iron-proxy:0.54.0@sha256:6d074be2de9188f88d08013788d5500fb4de8557f16c2e5b27af4d8d2cb1e3fb"
+	proxyImage := "docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573"
 	for _, tc := range []struct {
 		name string
 		// lose removes objects of the crannog.

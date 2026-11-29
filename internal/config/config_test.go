@@ -85,7 +85,7 @@ resources:
   cpus: 4
   memory: 4G
 proxy:
-  image: docker.io/ironsh/iron-proxy:0.54.0@sha256:abc
+  image: docker.io/ironsh/iron-proxy:0.61.0@sha256:abc
 env:
   HTTPS_PROXY: ${CRANNOG_PROXY_URL}
   NODE_USE_ENV_PROXY: 1

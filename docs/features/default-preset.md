@@ -17,7 +17,7 @@ Used automatically. `crannog preset publish default` writes it to
 ## Behavior
 
 - **`config.yml`:** session `claude --dangerously-skip-permissions`, 4
-  CPUs, 4G, iron-proxy 0.54.0 pinned by digest; proxy variables via
+  CPUs, 4G, iron-proxy 0.61.0 pinned by digest; proxy variables via
   `CRANNOG_PROXY_URL`, `NODE_USE_ENV_PROXY`, the CA for Node and Codex, the
   agent homes of Claude Code, Codex, OpenCode and Pi, Codex's and
   OpenCode's state in `/state`, npm and Playwright caches; mounts

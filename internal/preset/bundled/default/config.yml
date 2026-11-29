@@ -30,7 +30,7 @@ resources:
   memory: 4G
 
 proxy:
-  image: docker.io/ironsh/iron-proxy:0.54.0@sha256:6d074be2de9188f88d08013788d5500fb4de8557f16c2e5b27af4d8d2cb1e3fb
+  image: docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
 
 env:
   # Proxy causeway: the crannog's only way out.

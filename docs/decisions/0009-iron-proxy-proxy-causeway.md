@@ -40,7 +40,9 @@ crannog uses [iron-proxy](https://github.com/paradigmxyz/iron-proxy)
 - **Credential injection:** credentials other than the agent's own login are
   read by the proxy from files and set on matching requests (host, path). The
   crannog only sees placeholders. `replace` with `require: true` rejects
-  requests to a host that do not carry the placeholder.
+  requests to a host that do not carry the placeholder. Every such rule sets
+  `require_tls: true`, so a secret is never sent over plain HTTP; the
+  default preset shows this in an example, crannog does not enforce it.
 - **Management API and metrics** listen on loopback inside the proxy
   container only; the agent cannot reach them. The management API key is
   random per proxy container and passed in its environment; crannog reads
@@ -73,6 +75,10 @@ proxy under parallel TLS downloads and an `npm install`: peak RSS 40 MB,
 - **Storing the management API key on the host:** another secret file; the
   API is on loopback in the proxy's VM anyway.
 - **Configurable proxy resources:** no need so far.
+- **crannog enforcing `require_tls`**, by rejecting rules without it or
+  adding it to the proxy's copy of `iron-proxy.yaml`: crannog would have to
+  understand iron-proxy's rule format, and the copy would differ from the
+  repository's file.
 
 ## Consequences
 

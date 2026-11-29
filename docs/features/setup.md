@@ -40,7 +40,7 @@ resources:
   cpus: 4
   memory: 4G
 proxy:
-  image: docker.io/ironsh/iron-proxy:0.54.0@sha256:...
+  image: docker.io/ironsh/iron-proxy:0.61.0@sha256:...
 env:
   HTTPS_PROXY: ${CRANNOG_PROXY_URL}
 mounts:
@@ -97,6 +97,11 @@ empty `secrets/`. crannog relies on:
   for,
 - the management API at `http://127.0.0.1:9092`, reloaded with the key in
   `IRON_MANAGEMENT_API_KEY`.
+
+Every rule that adds a secret to requests sets `require_tls: true`: a
+request over plain HTTP then keeps its placeholder. crannog does not check
+this; the default preset's `iron-proxy.yaml` shows it in a commented
+example.
 
 ### Setup hash
 

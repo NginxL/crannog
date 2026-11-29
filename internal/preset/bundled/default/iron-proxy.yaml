@@ -46,5 +46,19 @@ transforms:
         - "registry.npmjs.org"
         # Debian packages and security updates (sudo apt-get)
         - "deb.debian.org"
+  # Secrets: the agent sends a placeholder, the proxy swaps it for the value
+  # of the file. Give every rule require_tls: true, so a request over plain
+  # HTTP keeps the placeholder and the secret never travels in clear text.
+  # Example for the GitHub CLI, with GH_TOKEN=proxy-github in the crannog:
+  # - name: secrets
+  #   config:
+  #     secrets:
+  #       - source: { type: file, path: /etc/iron-proxy/secrets/github-token }
+  #         replace:
+  #           proxy_value: proxy-github
+  #           match_headers: [Authorization]
+  #         rules:
+  #           - host: api.github.com
+  #             require_tls: true
 log:
   level: info
