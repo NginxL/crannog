@@ -5,13 +5,13 @@
 #   curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 #
 # 1. go install github.com/hettiger/crannog/...@latest
-# 2. Symlinks to crannog and git-remote-crannog in /usr/local/bin, so that
+# 2. The item "crannog keychain" in the login keychain, if it is missing: the
+#    password of crannog's keychain for secrets. crannog runs in Seatbelt,
+#    which leaves the login keychain read-only, so this step happens here.
+# 3. Symlinks to crannog and git-remote-crannog in /usr/local/bin, so that
 #    git clients that do not load the shell's PATH (GUI apps such as Fork)
 #    find the helper. Without sudo if /usr/local/bin is writable; otherwise
 #    with sudo after asking, or the commands are printed instead.
-# 3. The item "crannog keychain" in the login keychain, if it is missing: the
-#    password of crannog's keychain for secrets. crannog runs in Seatbelt,
-#    which leaves the login keychain read-only, so this step happens here.
 #
 # Running it again updates crannog and leaves what is in place unchanged.
 
@@ -21,6 +21,7 @@ BIN_DIR="/usr/local/bin"
 BINARIES="crannog git-remote-crannog"
 KEYCHAIN_SERVICE="crannog keychain"
 KEYCHAIN_ACCOUNT="crannog"
+LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 
 fail() { printf 'crannog install: %s\n' "$*" >&2; exit 1; }
 say()  { printf '%s\n' "$*"; }
@@ -71,6 +72,10 @@ install_binaries() {
 }
 
 install_links() {
+  if [ "$GO_BIN" -ef "$BIN_DIR" ]; then
+    say "go install put the binaries into $BIN_DIR itself"
+    return
+  fi
   todo=""
   for b in $BINARIES; do
     case "$(link_state "$b" "$GO_BIN/$b")" in
@@ -93,15 +98,24 @@ install_links() {
   say ""
   say "$BIN_DIR is not writable for you. crannog links$todo there, so that"
   say "git clients that do not load your shell's PATH (GUI apps) find the helper."
-  if ask "Create the symlinks with sudo?"; then
-    [ -d "$BIN_DIR" ] || sudo mkdir -p "$BIN_DIR"
-    for b in $todo; do sudo ln -sfn "$GO_BIN/$b" "$BIN_DIR/$b"; done
+  if ask "Create the symlinks with sudo?" && sudo_links "$todo"; then
     say "Linked$todo in $BIN_DIR"
   else
     say "Skipped. Create them yourself:"
     [ -d "$BIN_DIR" ] || say "  sudo mkdir -p $BIN_DIR"
     for b in $todo; do say "  sudo ln -sfn \"$GO_BIN/$b\" $BIN_DIR/$b"; done
   fi
+}
+
+# sudo_links <names>: links them with sudo; fails if sudo does, e.g. for a
+# user who is no administrator.
+sudo_links() {
+  if [ ! -d "$BIN_DIR" ]; then
+    sudo mkdir -p "$BIN_DIR" || return 1
+  fi
+  for b in $1; do
+    sudo ln -sfn "$GO_BIN/$b" "$BIN_DIR/$b" || return 1
+  done
 }
 
 install_keychain_item() {
@@ -111,8 +125,8 @@ install_keychain_item() {
   fi
   password="$(openssl rand -hex 32)"
   # On the stdin of security -i: the password appears in no process's arguments.
-  printf 'add-generic-password -s "%s" -a "%s" -l "%s" -w %s\n' \
-    "$KEYCHAIN_SERVICE" "$KEYCHAIN_ACCOUNT" "$KEYCHAIN_SERVICE" "$password" \
+  printf 'add-generic-password -s "%s" -a "%s" -l "%s" -w %s "%s"\n' \
+    "$KEYCHAIN_SERVICE" "$KEYCHAIN_ACCOUNT" "$KEYCHAIN_SERVICE" "$password" "$LOGIN_KEYCHAIN" \
     | security -i >/dev/null
   security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" >/dev/null 2>&1 \
     || fail "could not add \"$KEYCHAIN_SERVICE\" to your login keychain"
@@ -125,8 +139,9 @@ main() {
   command -v go >/dev/null 2>&1 || fail "go is missing: install Go from https://go.dev/dl/ and run this again"
 
   install_binaries
-  install_links
+  # The item first: the links may stop at a file that is in the way.
   install_keychain_item
+  install_links
 
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
