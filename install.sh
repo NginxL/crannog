@@ -1,0 +1,139 @@
+#!/bin/bash
+#
+# Installs or updates crannog:
+#
+#   curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
+#
+# 1. go install github.com/hettiger/crannog/...@latest
+# 2. Symlinks to crannog and git-remote-crannog in /usr/local/bin, so that
+#    git clients that do not load the shell's PATH (GUI apps such as Fork)
+#    find the helper. Without sudo if /usr/local/bin is writable; otherwise
+#    with sudo after asking, or the commands are printed instead.
+# 3. The item "crannog keychain" in the login keychain, if it is missing: the
+#    password of crannog's keychain for secrets. crannog runs in Seatbelt,
+#    which leaves the login keychain read-only, so this step happens here.
+#
+# Running it again updates crannog and leaves what is in place unchanged.
+
+set -eu
+
+BIN_DIR="/usr/local/bin"
+BINARIES="crannog git-remote-crannog"
+KEYCHAIN_SERVICE="crannog keychain"
+KEYCHAIN_ACCOUNT="crannog"
+
+fail() { printf 'crannog install: %s\n' "$*" >&2; exit 1; }
+say()  { printf '%s\n' "$*"; }
+
+# ask <question>: yes unless the answer starts with n. Reads the terminal,
+# since stdin is the script when it is piped into bash. No terminal: no.
+ask() {
+  (: </dev/tty) 2>/dev/null || return 1
+  printf '%s [Y/n] ' "$1" >/dev/tty
+  read -r answer </dev/tty || return 1
+  case "$answer" in n*|N*) return 1 ;; esac
+}
+
+# go_bin_dir: where go install puts binaries, GOBIN or the first GOPATH's bin.
+go_bin_dir() {
+  dir="$(go env GOBIN)"
+  if [ -z "$dir" ]; then
+    gopath="$(go env GOPATH)"
+    dir="${gopath%%:*}/bin"
+  fi
+  printf '%s\n' "$dir"
+}
+
+# link_state <name> <target>: ok if BIN_DIR/<name> is a symlink to <target>,
+# replace if it is a symlink to another crannog binary of that name or is
+# missing, foreign otherwise.
+link_state() {
+  link="$BIN_DIR/$1"
+  if [ -L "$link" ]; then
+    current="$(readlink "$link")"
+    if [ "$current" = "$2" ]; then echo ok
+    elif [ "$(basename "$current")" = "$1" ]; then echo replace
+    else echo foreign
+    fi
+  elif [ -e "$link" ]; then echo foreign
+  else echo replace
+  fi
+}
+
+install_binaries() {
+  say "Installing crannog with go install ..."
+  go install github.com/hettiger/crannog/...@latest
+  GO_BIN="$(go_bin_dir)"
+  for b in $BINARIES; do
+    [ -x "$GO_BIN/$b" ] || fail "$GO_BIN/$b is missing after go install"
+  done
+  say "Installed crannog $("$GO_BIN/crannog" version 2>/dev/null || true) in $GO_BIN"
+}
+
+install_links() {
+  todo=""
+  for b in $BINARIES; do
+    case "$(link_state "$b" "$GO_BIN/$b")" in
+      ok) ;;
+      replace) todo="$todo $b" ;;
+      foreign) fail "$BIN_DIR/$b exists and is not a symlink to crannog: remove it and run this again" ;;
+    esac
+  done
+  if [ -z "$todo" ]; then
+    say "Symlinks in $BIN_DIR are in place"
+    return
+  fi
+
+  if [ -d "$BIN_DIR" ] && [ -w "$BIN_DIR" ]; then
+    for b in $todo; do ln -sfn "$GO_BIN/$b" "$BIN_DIR/$b"; done
+    say "Linked$todo in $BIN_DIR"
+    return
+  fi
+
+  say ""
+  say "$BIN_DIR is not writable for you. crannog links$todo there, so that"
+  say "git clients that do not load your shell's PATH (GUI apps) find the helper."
+  if ask "Create the symlinks with sudo?"; then
+    [ -d "$BIN_DIR" ] || sudo mkdir -p "$BIN_DIR"
+    for b in $todo; do sudo ln -sfn "$GO_BIN/$b" "$BIN_DIR/$b"; done
+    say "Linked$todo in $BIN_DIR"
+  else
+    say "Skipped. Create them yourself:"
+    [ -d "$BIN_DIR" ] || say "  sudo mkdir -p $BIN_DIR"
+    for b in $todo; do say "  sudo ln -sfn \"$GO_BIN/$b\" $BIN_DIR/$b"; done
+  fi
+}
+
+install_keychain_item() {
+  if security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" >/dev/null 2>&1; then
+    say "\"$KEYCHAIN_SERVICE\" is in your login keychain"
+    return
+  fi
+  password="$(openssl rand -hex 32)"
+  # On the stdin of security -i: the password appears in no process's arguments.
+  printf 'add-generic-password -s "%s" -a "%s" -l "%s" -w %s\n' \
+    "$KEYCHAIN_SERVICE" "$KEYCHAIN_ACCOUNT" "$KEYCHAIN_SERVICE" "$password" \
+    | security -i >/dev/null
+  security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" >/dev/null 2>&1 \
+    || fail "could not add \"$KEYCHAIN_SERVICE\" to your login keychain"
+  say "Added \"$KEYCHAIN_SERVICE\" to your login keychain: the password of crannog's keychain for secrets"
+}
+
+main() {
+  [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] \
+    || fail "crannog runs on macOS on Apple Silicon only"
+  command -v go >/dev/null 2>&1 || fail "go is missing: install Go from https://go.dev/dl/ and run this again"
+
+  install_binaries
+  install_links
+  install_keychain_item
+
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) say "Note: $BIN_DIR is not in your PATH" ;;
+  esac
+  say "Done. Run crannog --help to get started."
+}
+
+# Everything runs from here, so a partly downloaded script does nothing.
+main "$@"

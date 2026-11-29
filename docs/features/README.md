@@ -9,6 +9,7 @@ One file per feature (`short-name.md`), listed here.
 | [default preset](default-preset.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | The bundled `.crannog/` for any repository      |
 | [destroy](destroy.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Destroy a crannog after a confirmation          |
 | [git-remote-crannog](git-remote-crannog.md)   | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | git remote helper of the git causeway           |
+| [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |
 | [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser or Zed    |
 | [preset list](preset-list.md)                 | Implemented | –                                                  | List bundled and user presets                   |
