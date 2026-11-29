@@ -116,13 +116,6 @@ its command ends, or with `crannog stop`, a rebuild or `destroy`.
 The causeway through which code enters a crannog and the agent's results
 (commits, branches) leave it. Every crannog has one.
 
-## Level
-
-Where a secret is set: globally, for a repository or for a crannog. A
-crannog uses the secret from the most specific level that has it.
-
-- **In code:** `secret.Level`, its kind `secret.Kind`
-
 ## Managed instructions block
 
 The block between `<!-- crannog:begin -->` and `<!-- crannog:end -->` in each
@@ -190,6 +183,13 @@ a crannog uses the most specific one. Never inside a crannog
 - **Not to be confused with:** an agent's own login, which the agent keeps
   in its agent home
 - **In code:** package `secret`, `crannog.SetSecret`
+
+## Secret level
+
+Where a secret is set: globally, for a repository or for a crannog. A
+crannog uses the secret from the most specific secret level that has it.
+
+- **In code:** `secret.Level`, its kind `secret.Kind`
 
 ## Session
 
