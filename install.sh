@@ -4,7 +4,13 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 #
-# 1. go install github.com/hettiger/crannog/...@latest
+# or from a checkout, with the code of that checkout (make install):
+#
+#   ./install.sh --local
+#
+# 1. go install github.com/hettiger/crannog/...@latest, or with --local
+#    go install ./... in the checkout of this script, with the version from
+#    git describe like make build
 # 2. The item "crannog keychain" in the login keychain, if it is missing: the
 #    password of crannog's keychain for secrets. crannog runs in Seatbelt,
 #    which leaves the login keychain read-only, so this step happens here.
@@ -22,6 +28,9 @@ BINARIES="crannog git-remote-crannog"
 KEYCHAIN_SERVICE="crannog keychain"
 KEYCHAIN_ACCOUNT="crannog"
 LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
+MODULE="github.com/hettiger/crannog"
+# LOCAL_DIR is the checkout to install with --local, empty otherwise.
+LOCAL_DIR=""
 
 fail() { printf 'crannog install: %s\n' "$*" >&2; exit 1; }
 say()  { printf '%s\n' "$*"; }
@@ -61,9 +70,27 @@ link_state() {
   fi
 }
 
+# checkout_dir: the crannog checkout this script is in, for --local. Piped
+# into bash, the script has no file and so no checkout.
+checkout_dir() {
+  src="${BASH_SOURCE[0]:-}"
+  [ -n "$src" ] && [ -f "$src" ] \
+    || fail "--local needs install.sh run from a checkout, not piped into bash"
+  dir="$(cd -P -- "$(dirname -- "$src")" && pwd -P)"
+  grep -qx "module $MODULE" "$dir/go.mod" 2>/dev/null \
+    || fail "--local: $dir is not a checkout of crannog"
+  printf '%s\n' "$dir"
+}
+
 install_binaries() {
-  say "Installing crannog with go install ..."
-  go install github.com/hettiger/crannog/...@latest
+  if [ -n "$LOCAL_DIR" ]; then
+    say "Installing crannog from $LOCAL_DIR with go install ..."
+    version="$(git -C "$LOCAL_DIR" describe --tags --always --dirty 2>/dev/null || echo dev)"
+    (cd "$LOCAL_DIR" && go install -ldflags "-X $MODULE/crannog/cmd.version=$version" ./...)
+  else
+    say "Installing crannog with go install ..."
+    go install "$MODULE/...@latest"
+  fi
   GO_BIN="$(go_bin_dir)"
   for b in $BINARIES; do
     [ -x "$GO_BIN/$b" ] || fail "$GO_BIN/$b is missing after go install"
@@ -134,6 +161,13 @@ install_keychain_item() {
 }
 
 main() {
+  for arg in "$@"; do
+    case "$arg" in
+      --local) LOCAL_DIR="$(checkout_dir)" ;;
+      *) fail "unknown argument $arg (usage: install.sh [--local])" ;;
+    esac
+  done
+
   [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] \
     || fail "crannog runs on macOS on Apple Silicon only"
   command -v go >/dev/null 2>&1 || fail "go is missing: install Go from https://go.dev/dl/ and run this again"

@@ -41,7 +41,8 @@ clients that do not load your shell's `PATH`, such as GUI apps, find the
 helper. If `/usr/local/bin` is not writable for you, it asks to use
 `sudo` for the links, or prints the commands. It also adds one item,
 "crannog keychain", to your login keychain: the password of crannog's own
-keychain for secrets. Run it again to update. From a checkout, `make build`
+keychain for secrets. Run it again to update. From a checkout,
+`make install` does the same with the checkout's code, and `make build`
 builds both binaries into `dist/`.
 
 For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion

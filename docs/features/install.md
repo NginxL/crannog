@@ -15,12 +15,23 @@
 curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 ```
 
+From a checkout, to install its code:
+
+```sh
+make install          # ./install.sh --local
+```
+
+`make install INSTALL_FLAGS=` runs it without `--local`.
+
 ## Behavior
 
-1. Fails unless it runs on macOS on Apple Silicon with `go` in `PATH`.
-2. Runs `go install github.com/hettiger/crannog/...@latest`. The binaries
-   land in `GOBIN`, or `bin` of the first `GOPATH` entry; neither has to be
-   in `PATH`.
+1. Fails on an unknown argument, and with `--local` unless the script is a
+   file in a checkout of crannog (not piped into `bash`). Fails unless it
+   runs on macOS on Apple Silicon with `go` in `PATH`.
+2. Runs `go install github.com/hettiger/crannog/...@latest`; with
+   `--local`, `go install ./...` in the script's checkout, with the version
+   from `git describe` like `make build`. The binaries land in `GOBIN`, or
+   `bin` of the first `GOPATH` entry; neither has to be in `PATH`.
 3. Adds the generic password "crannog keychain" (account `crannog`) with a
    random value to the login keychain, unless it exists: the password of
    crannog's own keychain for secrets. Seatbelt leaves the login keychain

@@ -34,7 +34,8 @@ Containers, which unit tests do not.
   to git clients without the shell's `PATH`, and it does what crannog
   cannot do in Seatbelt ([ADR 0030](0030-seatbelt.md)), such as adding an
   item to the login keychain. Go is required, `GOPATH/bin` in `PATH` is
-  not. `make build` builds both into `dist/` for macOS on Apple Silicon
+  not. `make install` runs it with `--local`, which installs the checkout
+  with `go install ./...` instead. `make build` builds both into `dist/` for macOS on Apple Silicon
   ([ADR 0008](0008-apple-containers-runtime.md)).
 - **End-to-end test:** `e2e/smoke.sh` runs on a Mac with Apple Containers
   against the real `~/.crannog` and removes the state of its temporary
