@@ -79,6 +79,11 @@ keychain in Seatbelt without a dialog.
   understand iron-proxy's rule format.
 - **Reading values with `security -w`:** it prints a value that is not
   printable as bare hex, which cannot be told from a value that is hex.
+- **Values over 1.5 KiB**, split across several items or encrypted in a
+  file with a key in the keychain: the proxy puts a secret into HTTP
+  requests, where tokens are short. A private key or a JSON credential is
+  used by a program to sign, so it would be needed in the crannog, not in
+  the proxy.
 
 ## Consequences
 
@@ -97,5 +102,4 @@ keychain in Seatbelt without a dialog.
 - Starting a proxy with secrets takes an `exec` per secret and a reload.
 - A value is at most 1.5 KiB: it goes as hex on one command line of
   `security -i`, which reads at most 4 KiB and would run the rest as
-  further commands. Tokens fit; private keys or large JSON credentials
-  do not.
+  further commands. Tokens fit.
