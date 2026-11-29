@@ -66,7 +66,10 @@ type Spec struct {
 	Memory   string
 	Networks []string
 	Mounts   []Mount
-	Env      []string
+	// Tmpfs are paths in the container with a file system in memory:
+	// what is written there never reaches the host's disk.
+	Tmpfs []string
+	Env   []string
 	// Args are passed to the image's entrypoint.
 	Args []string
 }
@@ -92,6 +95,9 @@ func (s Spec) args() []string {
 			v += ":ro"
 		}
 		a = append(a, "--volume", v)
+	}
+	for _, t := range s.Tmpfs {
+		a = append(a, "--tmpfs", t)
 	}
 	for _, e := range s.Env {
 		a = append(a, "--env", e)

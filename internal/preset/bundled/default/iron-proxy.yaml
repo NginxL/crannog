@@ -7,7 +7,8 @@
 #   - metrics on 127.0.0.1:9090 (crannog waits for /healthz)
 #   - the management API on 127.0.0.1:9092 (crannog reloads through it)
 # Both listeners stay on loopback, out of the agent's reach. Secrets are read
-# from files in /etc/iron-proxy/secrets/; their values never go here.
+# from files in /run/secrets/, which crannog fills with what you set with
+# crannog secret set; their values never go here.
 #
 # Apply changes with `crannog apply`, without ending running sessions. To
 # open the proxy temporarily, set warn: true: unlisted hosts then pass and
@@ -46,5 +47,20 @@ transforms:
         - "registry.npmjs.org"
         # Debian packages and security updates (sudo apt-get)
         - "deb.debian.org"
+  # Secrets: the agent sends a placeholder, the proxy swaps it for the value
+  # of the file. Give every rule require_tls: true, so a request over plain
+  # HTTP keeps the placeholder and the secret never travels in clear text.
+  # Example for the GitHub CLI, with GH_TOKEN=proxy-github in the crannog and
+  # the token set with crannog secret set github-token:
+  # - name: secrets
+  #   config:
+  #     secrets:
+  #       - source: { type: file, path: /run/secrets/github-token }
+  #         replace:
+  #           proxy_value: proxy-github
+  #           match_headers: [Authorization]
+  #         rules:
+  #           - host: api.github.com
+  #             require_tls: true
 log:
   level: info

@@ -41,7 +41,16 @@ const (
 	// SSH holds the files of the SSH causeway shared by all crannogs: the
 	// config the user includes and the client key.
 	SSH = "ssh"
+	// Secrets holds crannog's keychain of secrets and the files security
+	// keeps next to it.
+	Secrets = "secrets"
+	// SecretsKeychainFile is the file name of crannog's keychain of
+	// secrets (ADR 0033), which Keychain Access shows as its name.
+	SecretsKeychainFile = "crannog-secrets.keychain-db"
 )
+
+// SecretsKeychain is the path of crannog's keychain of secrets.
+var SecretsKeychain = filepath.Join(Secrets, SecretsKeychainFile)
 
 // PathFile, in a repository's directory, holds the repository's git common
 // dir, from which its id is derived.

@@ -29,15 +29,24 @@ prompts: the crannog is the security boundary.
 
 ## Installation
 
+Requires [Go](https://go.dev/dl/).
+
 ```sh
-go install github.com/hettiger/crannog/...@latest
-ln -s "$(go env GOPATH)/bin/git-remote-crannog" /usr/local/bin/git-remote-crannog
+curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 ```
 
-This installs `crannog` and the git remote helper `git-remote-crannog`;
-both must be in `PATH`. The symlink makes the helper visible to git clients
-that do not load your shell's `PATH`, such as GUI apps. From a checkout,
-`make build` builds both into `dist/`.
+This installs `crannog` and the git remote helper `git-remote-crannog`
+with `go install` and links both into `/usr/local/bin`, so that git
+clients that do not load your shell's `PATH`, such as GUI apps, find the
+helper. If `/usr/local/bin` is not writable for you, it asks to use
+`sudo` for the links, or prints the commands. It also adds one item,
+"crannog keychain", to your login keychain: the password of crannog's own
+keychain for secrets. Run it again to update. From a checkout,
+`make install` does the same with the checkout's code, and `make build`
+builds both binaries into `dist/`.
+
+For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion
+works for the alias too.
 
 ## Usage
 
@@ -78,10 +87,13 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog open [branch] -z` | Opens a running crannog in Zed; `-c` copies the URL |
 | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
 | `crannog preset list` | Lists all presets |
+| `crannog secret set <name>` | Sets a secret the proxy adds to requests: globally, `-r` for the repository, `-c` for a crannog |
+| `crannog secret forget <name>` | Forgets a secret |
+| `crannog secret list [name]` | Lists the secrets that apply here, or where one is set; never values |
 
 `crannog completion <shell>` prints a completion script for bash, zsh,
-fish or PowerShell, which completes branches and preset names; see
-`crannog completion --help`.
+fish or PowerShell, which completes branches, preset names and secret
+names; see `crannog completion --help`.
 
 ## Tools on your Mac
 

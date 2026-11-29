@@ -38,7 +38,7 @@ func (m *Manager) List() ([]Info, error) {
 		byName[c.Name] = c
 	}
 
-	slugs, err := m.hostDirSlugs()
+	slugs, err := m.hostDirSlugs(m.Repo.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (m *Manager) List() ([]Info, error) {
 // sorted, for shell completion. Unlike List, it neither repairs nor asks
 // the runtime: it only reads the host directories.
 func (m *Manager) StartBranches() ([]string, error) {
-	slugs, err := m.hostDirSlugs()
+	slugs, err := m.hostDirSlugs(m.Repo.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -93,11 +93,11 @@ func (m *Manager) StartBranches() ([]string, error) {
 	return branches, nil
 }
 
-// hostDirSlugs returns the branch slugs of the repository's crannog
-// directories. Entries that are no directory or not named like a branch
+// hostDirSlugs returns the branch slugs of the crannog directories of the
+// repository id. Entries that are no directory or not named like a branch
 // slug are not crannog directories.
-func (m *Manager) hostDirSlugs() ([]string, error) {
-	r, err := m.CrannogHome.OpenDir(home.CrannogsPath(m.Repo.ID), false)
+func (m *Manager) hostDirSlugs(id string) ([]string, error) {
+	r, err := m.CrannogHome.OpenDir(home.CrannogsPath(id), false)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}

@@ -22,6 +22,8 @@ can be interrupted at any point.
     presets/<name>/             # user presets (ADR 0026)
     ssh/                        # SSH causeway (ADR 0032): the config users
                                 # include, the client key
+    secrets/                    # crannog's keychain of secrets,
+                                # crannog-secrets.keychain-db (ADR 0033)
     repositories/<id>/
       path                      # git common dir, for humans and cleanup
       approved/<sha256>/        # approved setups, by setup hash (ADR 0024)
@@ -36,7 +38,7 @@ can be interrupted at any point.
         lock                    # see ADR 0019
         sessions/<uuid>.yml     # one per running session
         proxy/                  # mounted read-only into the proxy: CA, key,
-                                # secrets/, iron-proxy.yaml
+                                # iron-proxy.yaml
         ca/                     # ca.crt, for the setup to mount (CRANNOG_CA_DIR)
         ssh/                    # Host block, known_hosts and host key of
                                 # the SSH causeway (ADR 0032)

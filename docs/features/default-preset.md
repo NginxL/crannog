@@ -17,7 +17,7 @@ Used automatically. `crannog preset publish default` writes it to
 ## Behavior
 
 - **`config.yml`:** session `claude --dangerously-skip-permissions`, 4
-  CPUs, 4G, iron-proxy 0.54.0 pinned by digest; proxy variables via
+  CPUs, 4G, iron-proxy 0.61.0 pinned by digest; proxy variables via
   `CRANNOG_PROXY_URL`, `NODE_USE_ENV_PROXY`, the CA for Node and Codex, the
   agent homes of Claude Code, Codex, OpenCode and Pi, Codex's and
   OpenCode's state in `/state`, npm and Playwright caches; mounts
@@ -28,7 +28,8 @@ Used automatically. `crannog preset publish default` writes it to
   Allowlist: `*.anthropic.com`, `*.claude.ai`, `*.claude.com`,
   `*.openai.com`, `*.chatgpt.com`, `opencode.ai`, `models.opencode.ai`,
   `pi.dev`, `registry.npmjs.org`, `deb.debian.org` (also serves Debian's
-  security updates).
+  security updates). A commented example of a [secret](secret.md) rule
+  with `require_tls: true`.
 - **`container/`:** Debian trixie with the four agents, Node.js 24 and
   OpenSSH's server for the [SSH causeway](ssh.md) (no service runs).
   `/etc/sudoers.d/proxy` keeps the proxy variables for `sudo`; apt sources

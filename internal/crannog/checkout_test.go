@@ -39,11 +39,11 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 	s := defaultSetup(t)
 	assert.Equal(t, []string{
 		"build " + s.ImageName(),
-		"pull docker.io/ironsh/iron-proxy:0.54.0@sha256:6d074be2de9188f88d08013788d5500fb4de8557f16c2e5b27af4d8d2cb1e3fb",
+		"pull docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573",
 		"network create " + tg.names.Network,
 		"volume create " + tg.names.WorkVolume,
 		"volume create " + tg.names.StateVolume,
-		"create " + tg.names.Proxy + " docker.io/ironsh/iron-proxy:0.54.0@sha256:6d074be2de9188f88d08013788d5500fb4de8557f16c2e5b27af4d8d2cb1e3fb",
+		"create " + tg.names.Proxy + " docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573",
 		"create " + tg.names.Container + " " + s.ImageName(),
 		"start " + tg.names.Proxy,
 		"start " + tg.names.Container,

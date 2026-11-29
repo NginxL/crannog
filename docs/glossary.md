@@ -94,6 +94,17 @@ the agent homes.
   within it
 - **In code:** `home.CrannogHome`, `hostfs.OpenCrannogHome`
 
+## Crannog's keychain
+
+The keychain `~/.crannog/secrets/crannog-secrets.keychain-db` that holds
+the secrets on the host, outside the user's keychain search list. crannog unlocks it with a
+random password kept in the login keychain
+([ADR 0033](decisions/0033-proxy-secrets.md)).
+
+- **Not to be confused with:** the item "crannog keychain" in the login
+  keychain, which holds only that password
+- **In code:** `crannog.Keychain`, package `keychain`
+
 ## Detached session
 
 A session without a terminal that keeps running after `crannog checkout -d`
@@ -161,6 +172,24 @@ runtime's builder directory ([ADR 0030](decisions/0030-seatbelt.md)).
 
 - **Not to be confused with:** a crannog, the sandbox an agent works in
 - **In code:** package `seatbelt`
+
+## Secret
+
+A value the proxy adds to requests in place of a placeholder, e.g. a
+token. Set globally, per repository or per crannog with `crannog secret`;
+a crannog uses the most specific one. Never inside a crannog
+([ADR 0033](decisions/0033-proxy-secrets.md)).
+
+- **Not to be confused with:** an agent's own login, which the agent keeps
+  in its agent home
+- **In code:** package `secret`, `crannog.SetSecret`
+
+## Secret level
+
+Where a secret is set: globally, for a repository or for a crannog. A
+crannog uses the secret from the most specific secret level that has it.
+
+- **In code:** `secret.Level`, its kind `secret.Kind`
 
 ## Session
 

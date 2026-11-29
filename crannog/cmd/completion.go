@@ -91,3 +91,14 @@ func presetNames() ([]string, error) {
 	}
 	return names, nil
 }
+
+// secretNames lists the names of all secrets, for shell completion. It
+// unlocks crannog's keychain, the one side effect completion may have
+// (ADR 0027).
+func secretNames() ([]string, error) {
+	m, err := crannog.NewOutsideRepository(newUI(false))
+	if err != nil {
+		return nil, err
+	}
+	return m.SecretNames()
+}

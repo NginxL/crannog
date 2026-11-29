@@ -1,13 +1,20 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -X github.com/hettiger/crannog/crannog/cmd.version=$(VERSION)
 
-.PHONY: all build test vet fmt fmt-check check clean THIRD_PARTY_NOTICES
+.PHONY: all build install test vet fmt fmt-check check clean THIRD_PARTY_NOTICES
 
 all: check build
 
 # crannog runs on macOS on Apple Silicon only (ADR 0008).
 build:
 	GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o dist/ ./...
+
+# Installs this checkout with install.sh. INSTALL_FLAGS= installs the latest
+# release instead.
+INSTALL_FLAGS ?= --local
+
+install:
+	./install.sh $(INSTALL_FLAGS)
 
 # On macOS the tests run in Seatbelt and can write only to the temporary
 # directory and the Go build cache (ADR 0030). The modules are downloaded

@@ -9,10 +9,12 @@ One file per feature (`short-name.md`), listed here.
 | [default preset](default-preset.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | The bundled `.crannog/` for any repository      |
 | [destroy](destroy.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Destroy a crannog after a confirmation          |
 | [git-remote-crannog](git-remote-crannog.md)   | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | git remote helper of the git causeway           |
+| [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |
 | [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser or Zed    |
 | [preset list](preset-list.md)                 | Implemented | –                                                  | List bundled and user presets                   |
 | [preset publish](preset-publish.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Write a preset to `.crannog/`                   |
+| [secret](secret.md)                           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Set, forget and list the proxy's secrets        |
 | [Seatbelt](seatbelt.md)                       | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Both binaries can write only where crannog must |
 | [setup](setup.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Format of `.crannog/` and what crannog expects  |
 | [SSH causeway](ssh.md)                        | Implemented | [host-tools](../use-cases/host-tools.md)            | Reach a running crannog with SSH-based tools; `crannog ssh` (`--host`, `--path`, `--copy`) |

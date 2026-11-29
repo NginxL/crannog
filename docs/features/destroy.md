@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0013](../decisions/0013-host-file-access.md), [0015](../decisions/0015-git-causeway.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0027](../decisions/0027-cli-commands.md)
+- **Decisions:** [0013](../decisions/0013-host-file-access.md), [0015](../decisions/0015-git-causeway.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0027](../decisions/0027-cli-commands.md), [0033](../decisions/0033-proxy-secrets.md)
 
 ## Summary
 
@@ -38,10 +38,11 @@ crannogs.
    shells do, get SIGHUP as soon as they have no child process. Ctrl-C ends
    destroy with nothing deleted; the processes in the crannog were asked to
    end all the same.
-4. Deletes proxy and crannog, the network, both volumes, the remote and the
-   host directory; containers, a network or volumes that are missing are
-   skipped. The image stays. A host
-   directory that is a symlink is an error, its target stays.
+4. Deletes proxy and crannog, the network, both volumes, the remote, the
+   crannog's own [secrets](secret.md) and the host directory; containers,
+   a network or volumes that are missing are skipped. The image stays. A
+   host directory that is a symlink is an error, its target stays. If the
+   secrets cannot be deleted, it warns and goes on.
 
 Cleanup refuses a remote with changed fetch mappings. A command waiting
 on a lock removed by destroy fails with a retry hint rather than continuing

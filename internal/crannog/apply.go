@@ -61,10 +61,15 @@ func (m *Manager) Apply(branchArg string) error {
 	switch c {
 	case changeNone:
 		m.UI.Printf("The crannog of %s is up to date.\n", branch)
-		return nil
 	case changeReload:
-		return m.reload(t, next)
+		if err := m.reload(t, next); err != nil {
+			return err
+		}
 	default:
+		// A rebuilt proxy gets its secrets when it starts.
 		return m.rebuild(t, next, false)
 	}
+	// A running proxy gets its secrets again, e.g. after crannog secret
+	// set could not reach it (ADR 0033).
+	return m.refreshSecrets(t)
 }

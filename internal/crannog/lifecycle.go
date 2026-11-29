@@ -89,7 +89,7 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	if err != nil {
 		return err
 	}
-	if err := t.dir.mkdirs(filepath.Join(proxyDir, "secrets"), caDir, sessionsDir); err != nil {
+	if err := t.dir.mkdirs(proxyDir, caDir, sessionsDir); err != nil {
 		return err
 	}
 	if err := m.prepareHost(cfg); err != nil {
@@ -153,8 +153,8 @@ func (m *Manager) prepareHost(cfg *config.Config) error {
 			return err
 		}
 	}
-	// The only access outside the anchors (ADR 0013): approved mount
-	// sources are checked to exist, the runtime mounts them.
+	// Outside the anchors (ADR 0013): approved mount sources are checked
+	// to exist, the runtime mounts them.
 	for _, mt := range cfg.Mounts {
 		if _, err := os.Stat(mt.Source); err != nil {
 			return fmt.Errorf("mount source %s: %w", mt.Source, err)
@@ -202,6 +202,9 @@ func (m *Manager) createContainers(t *target, approved setup.Setup, cfg *config.
 		Networks: []string{"default", t.names.Network},
 		// Only the host writes the proxy's directory (ADR 0014).
 		Mounts: []runtime.Mount{{Source: t.dir.ProxyDir(), Target: proxyDirInProxy, ReadOnly: true}},
+		// Secrets are only in the proxy's memory, never on the host's
+		// disk (ADR 0033).
+		Tmpfs: []string{secretsDirInProxy},
 		// The management API listens on loopback in the proxy only;
 		// crannog reads the key from the proxy's environment when it
 		// reloads, so it is not stored anywhere else.
@@ -294,6 +297,15 @@ func (m *Manager) start(t *target, st status) error {
 		return err == nil
 	}); err != nil {
 		return err
+	}
+	// A proxy that just started has an empty tmpfs: it gets its secrets
+	// before the crannog starts (ADR 0033). One that kept running without
+	// its crannog, e.g. after a start that ended before this, self-repair
+	// stopped.
+	if !st.proxyRunning() {
+		if err := m.syncSecrets(t); err != nil {
+			return err
+		}
 	}
 	if !st.running() {
 		if err := m.Runtime.Start(t.names.Container); err != nil {

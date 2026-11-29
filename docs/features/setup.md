@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0018](../decisions/0018-volumes-and-repository-path.md), [0020](../decisions/0020-readiness-marker.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0029](../decisions/0029-managed-instructions-block.md)
+- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0018](../decisions/0018-volumes-and-repository-path.md), [0020](../decisions/0020-readiness-marker.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0029](../decisions/0029-managed-instructions-block.md)
 
 ## Summary
 
@@ -40,7 +40,7 @@ resources:
   cpus: 4
   memory: 4G
 proxy:
-  image: docker.io/ironsh/iron-proxy:0.54.0@sha256:...
+  image: docker.io/ironsh/iron-proxy:0.61.0@sha256:...
 env:
   HTTPS_PROXY: ${CRANNOG_PROXY_URL}
 mounts:
@@ -88,8 +88,9 @@ in the crannog's `agents-dir-mount` file when it creates the containers.
 
 The proxy runs with `-config /etc/iron-proxy/iron-proxy.yaml`; crannog
 mounts the crannog's `proxy/` directory read-only at `/etc/iron-proxy`. It
-holds crannog's copy of `iron-proxy.yaml`, the CA (`ca.crt`, `ca.key`) and an
-empty `secrets/`. crannog relies on:
+holds crannog's copy of `iron-proxy.yaml` and the CA (`ca.crt`, `ca.key`).
+The proxy has a tmpfs at `/run/secrets` with the crannog's
+[secrets](secret.md). crannog relies on:
 
 - the proxy listening on `:8080` (`CRANNOG_PROXY_URL`),
 - the CA at `/etc/iron-proxy/ca.crt` and `ca.key`,
@@ -97,6 +98,12 @@ empty `secrets/`. crannog relies on:
   for,
 - the management API at `http://127.0.0.1:9092`, reloaded with the key in
   `IRON_MANAGEMENT_API_KEY`.
+
+A secret is read as a file, `/run/secrets/<name>`, which
+`crannog secret set` provides. Every rule that adds a secret to requests
+sets `require_tls: true`: a request over plain HTTP then keeps its
+placeholder. crannog does not check this; the default preset's
+`iron-proxy.yaml` shows it in a commented example.
 
 ### Setup hash
 

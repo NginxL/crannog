@@ -57,8 +57,8 @@ next one open. Directories a guest can write to are covered by
   the file system the environment cannot change. A work tree without one
   (`GIT_DIR` with `GIT_WORK_TREE`, `core.worktree`) is not supported:
   crannog fails instead of reading or replacing `.crannog/` there.
-- Approved mount sources are outside the anchors; crannog only checks that
-  they exist.
+- Approved mount sources and the recorded paths of repositories are
+  outside the anchors; crannog only checks that they exist.
 - Runtime objects (containers, volumes, networks) are not covered; their
   names are global and need their own ownership check.
 - The programs crannog runs are not covered either; what crannog makes

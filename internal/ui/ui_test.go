@@ -72,3 +72,11 @@ func TestPickOne(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "b", v)
 }
+
+func TestTrimNewline(t *testing.T) {
+	assert.Equal(t, "token", trimNewline("token\n"))
+	assert.Equal(t, "token", trimNewline("token\r\n"))
+	assert.Equal(t, "token\n", trimNewline("token\n\n"), "one newline only")
+	assert.Equal(t, "to\rken", trimNewline("to\rken"))
+	assert.Equal(t, "", trimNewline("\n"))
+}

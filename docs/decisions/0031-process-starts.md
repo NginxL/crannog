@@ -24,7 +24,8 @@ should be able to read one file per program instead, as with package
 - Every program crannog runs on the host is started in one file: git in
   `internal/git/git.go`, `container` in `internal/runtime/runtime.go`,
   `ssh` in `internal/openssh/openssh.go`, `open` in `internal/open/open.go`,
-  `pbcopy` in `internal/pbcopy/pbcopy.go`, `sandbox-exec` in `internal/seatbelt/seatbelt_darwin.go`. The one network
+  `pbcopy` in `internal/pbcopy/pbcopy.go`, `security` in
+  `internal/keychain/keychain.go`, `sandbox-exec` in `internal/seatbelt/seatbelt_darwin.go`. The one network
   connection crannog opens itself, the check of `crannog open` that a
   server in a crannog answers, is in `internal/tcpcheck/tcpcheck.go`.
 - These packages offer one function per operation. None takes free

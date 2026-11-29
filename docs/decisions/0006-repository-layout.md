@@ -28,9 +28,15 @@ Containers, which unit tests do not.
 - **Commands** are registered in `init()` of their file in `crannog/cmd/`.
 - **Version:** injected into `crannog/cmd` at build time with `-ldflags`,
   defaulting to `dev`. The helper has no version.
-- **Installing:** `go install github.com/hettiger/crannog/...@latest`
-  installs both binaries. `make build` builds both into `dist/` for macOS
-  on Apple Silicon ([ADR 0008](0008-apple-containers-runtime.md)).
+- **Installing:** `install.sh` in the module's root, run with
+  `curl ... | bash`: `go install github.com/hettiger/crannog/...@latest`
+  installs both binaries, symlinks in `/usr/local/bin` make them visible
+  to git clients without the shell's `PATH`, and it does what crannog
+  cannot do in Seatbelt ([ADR 0030](0030-seatbelt.md)), such as adding an
+  item to the login keychain. Go is required, `GOPATH/bin` in `PATH` is
+  not. `make install` runs it with `--local`, which installs the checkout
+  with `go install ./...` instead. `make build` builds both into `dist/` for macOS on Apple Silicon
+  ([ADR 0008](0008-apple-containers-runtime.md)).
 - **End-to-end test:** `e2e/smoke.sh` runs on a Mac with Apple Containers
   against the real `~/.crannog` and removes the state of its temporary
   repository afterwards.
@@ -52,6 +58,13 @@ Containers, which unit tests do not.
   only includes the packages a binary imports.
 - **A `CRANNOG_HOME` override or a temporary `HOME` for the smoke test:** a
   new feature, or untested with the `container` CLI.
+- **Links without `sudo` in `/opt/homebrew/bin`:** user-writable, but
+  crannog does not build on Homebrew.
+- **A LaunchAgent adding a directory to the `PATH` of GUI apps:** no `sudo`,
+  but it changes the environment of every app.
+- **A short name such as `cg`, linked by `install.sh`:** completion and
+  help know only `crannog`, and the name can collide with another tool; a
+  shell alias has neither problem.
 
 ## Consequences
 

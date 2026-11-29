@@ -45,6 +45,10 @@ func (m *Manager) Destroy(branchArg string) error {
 	if err := m.remove(t); err != nil {
 		return err
 	}
+	// The crannog's own secrets go with it (ADR 0033).
+	if err := m.forgetCrannogSecrets(t); err != nil {
+		m.UI.Printf("Warning: the secrets of the crannog of %s stay in crannog's keychain: %v\n", t.branch, err)
+	}
 	return t.dir.removeAll()
 }
 
@@ -52,15 +56,7 @@ func (m *Manager) Destroy(branchArg string) error {
 // checked-out one. The crannog must exist, the branch does not need to
 // anymore.
 func (m *Manager) crannogOf(branchArg string) (*target, error) {
-	branch := branchArg
-	if branch == "" {
-		b, err := m.Repo.CurrentBranch()
-		if err != nil {
-			return nil, err
-		}
-		branch = b
-	}
-	t, err := m.target(branch)
+	t, err := m.branchTarget(branchArg)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +65,7 @@ func (m *Manager) crannogOf(branchArg string) (*target, error) {
 		return nil, err
 	}
 	if !exists {
-		return nil, fmt.Errorf("there is no crannog for %s", branch)
+		return nil, fmt.Errorf("there is no crannog for %s", t.branch)
 	}
 	return t, nil
 }

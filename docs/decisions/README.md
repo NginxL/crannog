@@ -14,7 +14,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0003](0003-english-only.md) English-only | Everything in the repository is English |
 | [0004](0004-knowledge-base.md) Knowledge base | `docs/` as knowledge base; what ADRs hold; revised in place until the first release |
 | [0005](0005-domain-language.md) Domain language | Crannog and causeway as the only metaphors |
-| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one module, version injection, `e2e/` |
+| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one module, version injection, `install.sh`, `e2e/` |
 | [0007](0007-go-dependencies.md) Go dependencies | Direct dependencies and what uses the standard library |
 
 ## Sandbox
@@ -23,13 +23,14 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | --- | ------- |
 | [0008](0008-apple-containers-runtime.md) Apple Containers | A VM per crannog via Apple Containers; egress only through the proxy on an internal network |
 | [0009](0009-iron-proxy-proxy-causeway.md) iron-proxy | iron-proxy as proxy causeway: allowlist, TLS interception with a host-generated CA, credential injection, management API key, resources |
+| [0033](0033-proxy-secrets.md) Proxy secrets | Secrets globally, per repository or per crannog, the most specific wins; only through `crannog secret`; crannog's own keychain unlocked with a password in the login keychain; plaintext only in a tmpfs in the proxy |
 | [0010](0010-proxy-address.md) Proxy address | `crannog-proxy` in `/etc/hosts`, written before every session |
 | [0011](0011-agent-home.md) Agent home | Agent logins and settings shared via `~/.crannog/agents`, relocated with the agents' variables; per-crannog exceptions in `/state`; the `agent` user |
 | [0012](0012-shared-package-caches.md) Package caches | Package manager caches shared via `~/.crannog/cache` |
 | [0013](0013-host-file-access.md) Host file access | All host file access through `os.Root` on three anchors; symlinks in crannog's state are errors |
 | [0014](0014-host-stays-out-of-guest-writable-directories.md) Guest-writable directories | Host code never touches directories a guest can write to; the crannog writes there itself |
 | [0030](0030-seatbelt.md) Seatbelt | Both binaries confine themselves with the macOS sandbox: writes only in the anchors, the git directory and the runtime's builder directory; self-test; no way to turn it off |
-| [0031](0031-process-starts.md) Process starts | One file per program crannog runs on the host (git, `container`, `ssh`, `open`, `pbcopy`, `sandbox-exec`) and the server check of `crannog open`, one function per operation; git writes only to a crannog's remote; a unit test fails on process starts elsewhere |
+| [0031](0031-process-starts.md) Process starts | One file per program crannog runs on the host (git, `container`, `ssh`, `open`, `pbcopy`, `security`, `sandbox-exec`) and the server check of `crannog open`, one function per operation; git writes only to a crannog's remote; a unit test fails on process starts elsewhere |
 
 ## Git causeway
 

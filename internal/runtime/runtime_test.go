@@ -70,13 +70,15 @@ func TestSpecArgs(t *testing.T) {
 			{Source: "c-work", Target: "/work"},
 			{Source: "/Users/me/ca", Target: "/etc/crannog", ReadOnly: true},
 		},
-		Env:  []string{"A=1", "B=x y"},
-		Args: []string{"-config", "/etc/iron-proxy/iron-proxy.yaml"},
+		Tmpfs: []string{"/etc/crannog/secrets"},
+		Env:   []string{"A=1", "B=x y"},
+		Args:  []string{"-config", "/etc/iron-proxy/iron-proxy.yaml"},
 	}
 	assert.Equal(t, []string{
 		"--name", "c", "--cpus", "4", "--memory", "4G",
 		"--network", "default", "--network", "net",
 		"--volume", "c-work:/work", "--volume", "/Users/me/ca:/etc/crannog:ro",
+		"--tmpfs", "/etc/crannog/secrets",
 		"--env", "A=1", "--env", "B=x y",
 		"img", "-config", "/etc/iron-proxy/iron-proxy.yaml",
 	}, s.args())

@@ -112,6 +112,9 @@ to rely on one small, fixed list of places crannog can write to.
   Seatbelt, as in any sandbox: Zed's command line tool `zed` and
   `open -a <app> <url>`. Opening a URL with `open` works, so
   `crannog open` opens only URLs, e.g. `zed://` for Zed.
+- Keychains outside the anchors are read-only, the login keychain too:
+  what crannog needs written there, the password of its keychain of
+  secrets, `install.sh` adds ([ADR 0033](0033-proxy-secrets.md)).
 - `sandbox-exec` is deprecated by Apple but still what other tools use. An
   update of macOS or of Apple Containers can make crannog fail until the
   profile is adjusted; rerun the spike then.
