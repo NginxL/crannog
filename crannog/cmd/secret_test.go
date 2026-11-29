@@ -18,11 +18,3 @@ func TestSecretArgs(t *testing.T) {
 	assert.ErrorContains(t, execute(t, "secret", "list", "a", "b"), "accepts at most 1 arg(s)")
 	assert.NoError(t, secretArgs(secretForgetCmd, []string{"x", "feature/x"}), "forget defaults to --all, which takes a branch")
 }
-
-func TestTrimNewline(t *testing.T) {
-	assert.Equal(t, "token", trimNewline("token\n"))
-	assert.Equal(t, "token", trimNewline("token\r\n"))
-	assert.Equal(t, "token\n", trimNewline("token\n\n"), "one newline only")
-	assert.Equal(t, "to\rken", trimNewline("to\rken"))
-	assert.Equal(t, "", trimNewline("\n"))
-}

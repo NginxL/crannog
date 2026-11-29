@@ -37,6 +37,13 @@ func firstArg(args []string) string {
 	return ""
 }
 
+func secondArg(args []string) string {
+	if len(args) > 1 {
+		return args[1]
+	}
+	return ""
+}
+
 func init() {
 	addYesFlag(applyCmd, &applyYes)
 	rootCmd.AddCommand(applyCmd)

@@ -1,5 +1,5 @@
-// Package ui asks the user questions: confirmations, setup approvals and
-// pickers (ADR 0027).
+// Package ui asks the user questions: confirmations, setup approvals,
+// pickers (ADR 0027) and the values of secrets.
 package ui
 
 import (
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"charm.land/huh/v2"
 	"charm.land/huh/v2/spinner"
@@ -95,6 +96,42 @@ func (u *UI) WaitFor(title string, action func(context.Context) error) error {
 		return action(context.Background())
 	}
 	return u.Wait(title, action)
+}
+
+// maxSecretInput bounds what AskSecret reads from a pipe.
+const maxSecretInput = 1 << 20
+
+// AskSecret asks for the value of the secret name without showing it.
+// From a pipe, it reads the value from stdin, without one trailing
+// newline.
+func (u *UI) AskSecret(name string) (string, error) {
+	fd := int(os.Stdin.Fd())
+	if term.IsTerminal(fd) {
+		fmt.Fprintf(u.Out, "Value of %s: ", name)
+		b, err := term.ReadPassword(fd)
+		fmt.Fprintln(u.Out)
+		if errors.Is(err, io.EOF) {
+			// Ctrl-D on an empty line: no value.
+			return "", nil
+		}
+		return string(b), err
+	}
+	b, err := io.ReadAll(io.LimitReader(os.Stdin, maxSecretInput+1))
+	if err != nil {
+		return "", err
+	}
+	if len(b) > maxSecretInput {
+		return "", errors.New("the value on stdin is too large")
+	}
+	return trimNewline(string(b)), nil
+}
+
+// trimNewline removes one trailing newline, \n or \r\n.
+func trimNewline(s string) string {
+	if t, ok := strings.CutSuffix(s, "\n"); ok {
+		return strings.TrimSuffix(t, "\r")
+	}
+	return s
 }
 
 // Terminal asks questions on the terminal with huh.
