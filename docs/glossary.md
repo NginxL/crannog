@@ -94,6 +94,17 @@ the agent homes.
   within it
 - **In code:** `home.CrannogHome`, `hostfs.OpenCrannogHome`
 
+## Crannog's keychain
+
+The keychain `~/.crannog/secrets.keychain-db` that holds the secrets on the
+host, outside the user's keychain search list. crannog unlocks it with a
+random password kept in the login keychain
+([ADR 0033](decisions/0033-proxy-secrets.md)).
+
+- **Not to be confused with:** the item "crannog keychain" in the login
+  keychain, which holds only that password
+- **In code:** `crannog.Keychain`, package `keychain`
+
 ## Detached session
 
 A session without a terminal that keeps running after `crannog checkout -d`
@@ -104,6 +115,13 @@ its command ends, or with `crannog stop`, a rebuild or `destroy`.
 
 The causeway through which code enters a crannog and the agent's results
 (commits, branches) leave it. Every crannog has one.
+
+## Level
+
+Where a secret is set: globally, for a repository or for a crannog. A
+crannog uses the secret from the most specific level that has it.
+
+- **In code:** `secret.Level`, its kind `secret.Kind`
 
 ## Managed instructions block
 
