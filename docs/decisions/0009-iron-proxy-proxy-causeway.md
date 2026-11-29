@@ -38,8 +38,9 @@ crannog uses [iron-proxy](https://github.com/paradigmxyz/iron-proxy)
 - **Opening the proxy:** setting the allowlist to `warn: true` lets all
   requests pass and marks the unlisted ones in the audit log.
 - **Credential injection:** credentials other than the agent's own login are
-  read by the proxy from files and set on matching requests (host, path). The
-  crannog only sees placeholders. `replace` with `require: true` rejects
+  read by the proxy from files in a tmpfs that crannog fills from its
+  keychain ([ADR 0033](0033-proxy-secrets.md)) and set on matching requests
+  (host, path). The crannog only sees placeholders. `replace` with `require: true` rejects
   requests to a host that do not carry the placeholder. Every such rule sets
   `require_tls: true`, so a secret is never sent over plain HTTP; the
   default preset shows this in an example, crannog does not enforce it.

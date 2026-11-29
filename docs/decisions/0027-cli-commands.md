@@ -33,6 +33,9 @@ the state, it does without a command.
   | `crannog preset list` | Lists all presets, bundled and user |
   | `crannog preset inspect [name]` | Prints the path of a user preset |
   | `crannog preset remove [name]` | Removes a user preset |
+  | `crannog secret set <name> [-g \| -r \| -c [branch]]` | Sets a secret the proxy adds to requests ([ADR 0033](0033-proxy-secrets.md)) |
+  | `crannog secret forget <name> [-a \| -g \| -r \| -c [branch]]` | Forgets a secret |
+  | `crannog secret list [name \| -c [branch]]` | Lists the secrets that apply here, or where one is set |
 
 - **`[branch]`** defaults to the checked-out branch and must be a local
   branch (`refs/heads/<branch>`). `stop` and `destroy` also accept the start
@@ -83,7 +86,9 @@ the state, it does without a command.
   completes to what can work there: `checkout` to the local branches,
   `apply`, `stop`, `destroy`, `ssh` and `open` to the start branches
   of the repository's crannogs, running or not, `preset publish` to the
-  preset names. Completion is fast and has no side effects beyond opening
+  preset names, `secret` after `-c` or `-a` to the start branches; secret
+  names do not complete, as reading them unlocks crannog's keychain.
+  Completion is fast and has no side effects beyond opening
   `~/.crannog` (which creates the empty directory): it never repairs,
   never prompts and never queries the runtime; an error offers nothing. After the first
   argument and after `--` it offers nothing, not even files.

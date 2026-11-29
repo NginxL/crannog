@@ -4,10 +4,13 @@
 # Containers. Builds real crannogs from a temporary repository with the
 # default preset and checks checkout, sessions, the git causeway, the proxy
 # causeway, detached sessions, stop, the SSH causeway, apply (reload and
-# rebuild), list, destroy and self-repair.
+# rebuild), list, secrets, destroy and self-repair.
 #
 # Uses the real ~/.crannog: the managed instructions blocks land in your
-# agent homes, as with any crannog. SSH runs with a config of its own that
+# agent homes, as with any crannog. The secrets section needs the item
+# "crannog keychain" of install.sh in the login keychain and creates
+# ~/.crannog/secrets.keychain-db if it is missing; it sets secrets only for
+# its own repository and crannogs and forgets them again. SSH runs with a config of its own that
 # includes ~/.crannog/ssh/config; ~/.ssh is not touched. Crannogs are destroyed afterwards;
 # approved setups and images are kept, as with crannog destroy.
 #
@@ -109,6 +112,7 @@ cleanup() {
     return
   fi
   for b in main feature/smoke; do cn destroy --yes "$b" >/dev/null 2>&1; done
+  cn secret forget smoke-token -r >/dev/null 2>&1
   rm -rf -- "$WORK"
 }
 trap cleanup EXIT
@@ -374,9 +378,42 @@ info "second crannog took ${SECONDS}s"
 check "crannog list shows feature/smoke" ok has '^feature/smoke' cn list
 check "crannog list shows main" ok has '^main' cn list
 
-# --- 9. Destroy ---------------------------------------------------------------
+# --- 9. Secrets ---------------------------------------------------------------
 
-say "9. Destroy"
+say "9. Secrets"
+# secret_set <value> <name> <flags...>: the value from a pipe.
+secret_set() { v="$1"; shift; (cd "$REPO" && printf '%s\n' "$v" | crannog secret set "$@"); }
+PROXY="crannog-${ID:0:8}-${REMOTE#crannog-}-proxy"
+proxy_secret() { container exec "$PROXY" cat "/etc/iron-proxy/secrets/$1"; }
+if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>&1; then
+  start_bg main
+  check "the proxy has a tmpfs for secrets" ok \
+    container exec "$PROXY" sh -c 'grep -q "^[^ ]* /etc/iron-proxy/secrets tmpfs " /proc/mounts'
+  check "secret set -r from a pipe" ok secret_set repo-value smoke-token -r
+  check "the running proxy got it, without the newline" ok [ "$(proxy_secret smoke-token)" = repo-value ]
+  check "readable by the proxy's user only" ok \
+    container exec "$PROXY" sh -c '[ "$(stat -c %a /etc/iron-proxy/secrets/smoke-token)" = 600 ]'
+  check "secret set -c main overrides it" ok secret_set crannog-value smoke-token -c main
+  check "the running proxy uses the crannog's level" ok [ "$(proxy_secret smoke-token)" = crannog-value ]
+  check "secret list shows the levels" ok has '^smoke-token *crannog *repository' cn secret list
+  check "secret list <name> shows where" ok has 'smoke-app, main *crannog' cn secret list smoke-token
+  check "values are not in the crannog's state on the host" fail \
+    grep -rqF crannog-value "$HOME/.crannog/repositories/$ID" "$HOME/.crannog/secrets.keychain-db"
+  check "secret forget -c main" ok has 'now uses smoke-token of' cn secret forget smoke-token -c main
+  check "the running proxy is back to the repository's level" ok [ "$(proxy_secret smoke-token)" = repo-value ]
+  stop_bg main
+  start_bg main
+  check "a proxy that starts gets its secrets" ok [ "$(proxy_secret smoke-token)" = repo-value ]
+  stop_bg main
+  check "a secret of feature/smoke only" ok secret_set feature-value smoke-only -c feature/smoke
+  check "secret forget of a level without it fails" fail cn secret forget smoke-token -g
+else
+  info "skipped: no item \"crannog keychain\" in the login keychain (install.sh adds it)"
+fi
+
+# --- 10. Destroy --------------------------------------------------------------
+
+say "10. Destroy"
 check "destroy without a terminal and without --yes fails" fail cn destroy main
 check "crannog still stopped" ok [ "$(status_of main)" = "stopped 0" ]
 check "destroy main" ok cn destroy --yes main
@@ -388,6 +425,11 @@ check "host directory deleted" fail test -d "$HOME/.crannog/repositories/$ID/cra
 check "destroy of a missing crannog fails" fail cn destroy --yes main
 check "destroy feature/smoke" ok cn destroy --yes feature/smoke
 check "crannog list empty" ok has 'No crannogs' cn list
+if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>&1; then
+  check "destroy forgot the crannog's own secret" fail cn secret list smoke-only
+  check "secret forget -r" ok cn secret forget smoke-token -r
+  check "nothing of this repository is left" fail cn secret list smoke-token
+fi
 
 # --- Manual -------------------------------------------------------------------
 

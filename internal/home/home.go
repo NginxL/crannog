@@ -41,6 +41,8 @@ const (
 	// SSH holds the files of the SSH causeway shared by all crannogs: the
 	// config the user includes and the client key.
 	SSH = "ssh"
+	// SecretsKeychain is crannog's keychain of secrets (ADR 0033).
+	SecretsKeychain = "secrets.keychain-db"
 )
 
 // PathFile, in a repository's directory, holds the repository's git common

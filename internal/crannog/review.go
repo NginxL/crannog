@@ -90,8 +90,16 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 			if err != nil {
 				return 0, "", err
 			}
-			if built != expanded.Checksum() {
+			version, err := t.dir.ContainersVersion()
+			if err != nil {
+				return 0, "", err
+			}
+			switch {
+			case built != expanded.Checksum():
 				m.UI.Printf("The crannog of %s was created with other values than %s gives now, e.g. from your environment; it is rebuilt with them.\n", t.branch, setup.ConfigFile)
+				c = changeRebuild
+			case version != containersVersion:
+				m.UI.Printf("The crannog of %s was created by an older crannog; it is rebuilt.\n", t.branch)
 				c = changeRebuild
 			}
 		}

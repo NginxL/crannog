@@ -41,6 +41,7 @@ var allowedFileAccess = map[string]string{
 	"internal/seatbelt/selftest/selftest.go os.Remove":   "deletes the check file if it could be created",
 	// Read-only checks outside the anchors.
 	"internal/crannog/lifecycle.go os.Stat": "checks that approved mount sources exist",
+	"internal/crannog/secrets.go os.Stat":   "checks that a repository with secrets still exists",
 }
 
 // Every file system access by path outside of package hostfs is one of

@@ -42,6 +42,12 @@ const (
 	caKeyFile        = "ca.key"
 )
 
+// containersVersion changes when crannog creates the containers of a
+// crannog differently. A crannog created with another version is rebuilt
+// (ADR 0022). Versions: none, the first; 2, the proxy has a tmpfs for
+// secrets (ADR 0033).
+const containersVersion = "2"
+
 // commandTimeout bounds every command crannog runs itself in a crannog or
 // against the runtime: the readiness probes, the scripts before a session,
 // the destroy check, the proxy reload and container list (ADR 0020). Image
@@ -202,6 +208,10 @@ func (m *Manager) createContainers(t *target, approved setup.Setup, cfg *config.
 		Networks: []string{"default", t.names.Network},
 		// Only the host writes the proxy's directory (ADR 0014).
 		Mounts: []runtime.Mount{{Source: t.dir.ProxyDir(), Target: proxyDirInProxy, ReadOnly: true}},
+		// Secrets are only in the proxy's memory, never on the host's
+		// disk (ADR 0033). Their mount point is the empty secrets/ in the
+		// proxy's directory.
+		Tmpfs: []string{secretsDirInProxy},
 		// The management API listens on loopback in the proxy only;
 		// crannog reads the key from the proxy's environment when it
 		// reloads, so it is not stored anywhere else.
@@ -233,6 +243,9 @@ func (m *Manager) createContainers(t *target, approved setup.Setup, cfg *config.
 	// host's environment again, and other values from the host are noticed
 	// later (ADR 0025).
 	if err := t.dir.WriteAgentsDirMount(agentsMount(cfg, m.CrannogHome.Abs(home.Agents))); err != nil {
+		return err
+	}
+	if err := t.dir.WriteContainersVersion(containersVersion); err != nil {
 		return err
 	}
 	return t.dir.WriteConfigChecksum(cfg.Checksum())
@@ -294,6 +307,13 @@ func (m *Manager) start(t *target, st status) error {
 		return err == nil
 	}); err != nil {
 		return err
+	}
+	// A proxy that just started has an empty tmpfs: it gets its secrets
+	// before the crannog starts (ADR 0033).
+	if !st.proxyRunning() {
+		if err := m.syncSecrets(t); err != nil {
+			return err
+		}
 	}
 	if !st.running() {
 		if err := m.Runtime.Start(t.names.Container); err != nil {

@@ -1,0 +1,118 @@
+# secret
+
+- **Status:** Implemented
+- **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
+- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0030](../decisions/0030-seatbelt.md), [0031](../decisions/0031-process-starts.md), [0033](../decisions/0033-proxy-secrets.md)
+
+## Summary
+
+Sets, forgets and lists the secrets the proxy adds to requests: globally,
+for a repository or for a crannog. A crannog uses the most specific one.
+
+## Usage
+
+```sh
+crannog secret set <name> [-g | -r | -c [branch]]
+crannog secret forget <name> [-a [branch] | -g | -r | -c [branch]]
+crannog secret list [-c [branch]]
+crannog secret list <name>
+```
+
+`-g` (`--global`) is the global level, `-r` (`--repository`) the current
+repository, `-c` (`--crannog`) the crannog of `branch`, by default the
+checked-out one. `set` defaults to `-g`, `forget` to `-a` (`--all`):
+globally, the current repository and the crannog of `branch`. `-g` works
+outside a repository. After `-c` or `-a`, branches complete; names do
+not, as reading them unlocks crannog's keychain.
+
+A name has letters, digits, `.`, `_` and `-`, starts with a letter or
+digit and has at most 128 characters. `iron-proxy.yaml` uses it as
+`/etc/iron-proxy/secrets/<name>` ([setup](setup.md#iron-proxyyaml)):
+
+```yaml
+- name: secrets
+  config:
+    secrets:
+      - source: { type: file, path: /etc/iron-proxy/secrets/github-token }
+        replace: { proxy_value: proxy-github, match_headers: [Authorization] }
+        rules: [{ host: api.github.com, require_tls: true }]
+```
+
+## Behavior
+
+### set
+
+1. Checks the name and the level; `-c` needs an existing crannog. `-r` and
+   `-c` record the repository's path, to name it later.
+2. Creates crannog's keychain `~/.crannog/secrets.keychain-db` on the
+   first use and says so, or unlocks it, with the password from the item
+   "crannog keychain" in the login keychain. Without that item: an error
+   that points to `install.sh`.
+3. Reads the value: hidden, from the terminal; from a pipe, all of stdin
+   without one trailing newline (`\n` or `\r\n`). Empty or larger than
+   64 KiB is an error.
+4. Stores it and prints `<name> is set globally.`, `… for <repository>.`
+   or `… for the crannog of <branch>.`, then where more specific levels
+   override it:
+
+   ```
+   github-token is set globally.
+   Overridden in:
+     ~/code/acme/shop (repository)
+     ~/code/acme/api, feature/x (crannog)
+   ```
+
+5. Updates the running proxies whose crannog uses this level for the name
+   and lists them. A proxy that cannot be updated is an error after the
+   others; the secret stays set, `crannog apply` repairs it.
+
+### forget
+
+Deletes the name from the levels given, and says from which:
+`github-token is forgotten for ~/code/acme/shop.` If a less specific level
+takes over, it says so: `The crannogs of ~/code/acme/shop now use the
+global github-token.` Then it updates the running proxies like `set`. A
+name set on none of the levels is an error. Other repositories and
+crannogs keep theirs.
+
+### list
+
+Without a name: one row per secret that applies to the crannog of the
+checked-out branch (or of `-c branch`), or, without one, to the
+repository; outside a repository, the global ones. Never values.
+
+```
+NAME          USED        ALSO SET
+github-token  crannog     repository, global
+npm-token     global
+stripe-key    repository
+```
+
+Names kept for repositories or crannogs that no longer exist are listed
+after it. With a name: where it is set, in all repositories and crannogs,
+marked `(not found)` for a repository whose recorded path is gone or a
+crannog whose host directory is.
+
+### The proxy
+
+The proxy has a tmpfs at `/etc/iron-proxy/secrets`. crannog fills it
+through `container exec`: each secret on stdin, as a file readable by the
+proxy's user only, then removes the files of other names and reloads the
+proxy. It does so when the proxy starts (before the crannog), when `set`
+or `forget` change what a running proxy uses, and on
+[apply](apply.md) if the proxy runs. It writes only into a tmpfs: a proxy
+without one is an error that points to `crannog apply`, which rebuilds
+it. Without crannog's keychain, nothing runs.
+
+[destroy](destroy.md) deletes the crannog's own secrets.
+
+### The keychain
+
+`~/.crannog/secrets.keychain-db` is not in the user's search list and
+never locks itself. Each secret is a generic password with the service
+`crannog global`, `crannog repository <id>` or
+`crannog crannog <id>/<slug>`, the name as account, and a label such as
+`github-token (~/code/acme/shop, feature/x)`. crannog runs
+`/usr/bin/security` for it, with passwords and values on the stdin of
+`security -i`, never as arguments. Removing `~/.crannog` removes the
+keychain; the item "crannog keychain" in the login keychain stays.

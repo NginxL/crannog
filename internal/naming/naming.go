@@ -26,8 +26,11 @@ type Names struct {
 	URL         string
 }
 
+// RuntimePrefix is the prefix of the runtime names of all crannogs.
+const RuntimePrefix = "crannog-"
+
 // Prefix is the prefix of all runtime names of a repository's crannogs.
-func Prefix(id8 string) string { return "crannog-" + id8 + "-" }
+func Prefix(id8 string) string { return RuntimePrefix + id8 + "-" }
 
 // New returns the names of the crannog with the given branch slug in the
 // repository with the given id8.

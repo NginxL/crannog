@@ -162,6 +162,17 @@ runtime's builder directory ([ADR 0030](decisions/0030-seatbelt.md)).
 - **Not to be confused with:** a crannog, the sandbox an agent works in
 - **In code:** package `seatbelt`
 
+## Secret
+
+A value the proxy adds to requests in place of a placeholder, e.g. a
+token. Set globally, per repository or per crannog with `crannog secret`;
+a crannog uses the most specific one. Never inside a crannog
+([ADR 0033](decisions/0033-proxy-secrets.md)).
+
+- **Not to be confused with:** an agent's own login, which the agent keeps
+  in its agent home
+- **In code:** package `secret`, `crannog.SetSecret`
+
 ## Session
 
 A process the user starts in a crannog with `crannog checkout`: usually an

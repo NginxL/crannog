@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/hettiger/crannog/internal/home"
+	"github.com/hettiger/crannog/internal/keychain"
 	"github.com/hettiger/crannog/internal/open"
 	"github.com/hettiger/crannog/internal/openssh"
 	"github.com/hettiger/crannog/internal/repository"
@@ -37,6 +38,9 @@ type fakeRuntime struct {
 	calls      []string
 	// files are the instruction files in the crannogs, by path.
 	files map[string]string
+	// secrets are the files in the tmpfs for secrets of the proxies, by
+	// container and name. Starting a container empties it.
+	secrets map[string]map[string]string
 	// execHook, if set, can fail an Exec in a container, e.g. the proxy's
 	// reload.
 	execHook func(name string, args []string) error
@@ -49,7 +53,7 @@ type fakeRuntime struct {
 }
 
 func newFakeRuntime() *fakeRuntime {
-	return &fakeRuntime{containers: map[string]*runtime.Container{}, networks: map[string]bool{}, volumes: map[string]bool{}, images: map[string]bool{}, specs: map[string]runtime.Spec{}, files: map[string]string{}}
+	return &fakeRuntime{containers: map[string]*runtime.Container{}, networks: map[string]bool{}, volumes: map[string]bool{}, images: map[string]bool{}, specs: map[string]runtime.Spec{}, files: map[string]string{}, secrets: map[string]map[string]string{}}
 }
 
 func (f *fakeRuntime) record(format string, args ...any) {
@@ -140,6 +144,7 @@ func (f *fakeRuntime) Create(s runtime.Spec) error {
 func (f *fakeRuntime) Start(name string) error {
 	f.record("start %s", name)
 	f.containers[name].State = runtime.StateRunning
+	delete(f.secrets, name)
 	return nil
 }
 
@@ -188,6 +193,24 @@ func (f *fakeRuntime) Exec(ctx context.Context, name string, o runtime.ExecOptio
 		data, err := io.ReadAll(o.Stdin)
 		f.files[args[4]] = string(data)
 		return nil, err
+	}
+	if len(args) == 5 && args[2] == checkTmpfsScript && !slices.Contains(f.specs[name].Tmpfs, args[4]) {
+		return nil, errors.New("exit status 1")
+	}
+	if len(args) == 6 && args[2] == writeSecretScript {
+		data, err := io.ReadAll(o.Stdin)
+		if f.secrets[name] == nil {
+			f.secrets[name] = map[string]string{}
+		}
+		f.secrets[name][args[5]] = string(data)
+		return nil, err
+	}
+	if len(args) >= 5 && args[2] == pruneSecretsScript {
+		for n := range f.secrets[name] {
+			if !slices.Contains(args[5:], n) {
+				delete(f.secrets[name], n)
+			}
+		}
 	}
 	return nil, nil
 }
@@ -252,6 +275,7 @@ type fixture struct {
 	opener  *fakeOpener
 	tcp     *fakeTCPChecker
 	prompt  *fakePrompter
+	kc      *fakeKeychain
 	out     *bytes.Buffer
 	hostEnv map[string]string
 }
@@ -340,6 +364,7 @@ func newFixture(t *testing.T) *fixture {
 	h, err := home.OpenCrannogHome()
 	require.NoError(t, err)
 	t.Cleanup(func() { h.Close() })
+	f.kc = &fakeKeychain{t: t, root: h.Root, items: map[keychain.Item]string{}, labels: map[keychain.Item]string{}}
 	f.m = &Manager{
 		CrannogHome: h,
 		Repo:        repo,
@@ -355,6 +380,7 @@ func newFixture(t *testing.T) *fixture {
 		SSHClient:    f.ssh,
 		Opener:       f.opener,
 		TCPChecker:   f.tcp,
+		Keychain:     f.kc,
 	}
 	return f
 }
@@ -399,4 +425,57 @@ func (f *fakeRuntime) callsWith(prefix string) []string {
 		}
 	}
 	return out
+}
+
+// fakeKeychain simulates crannog's keychain. Create writes the keychain
+// file into the crannog home, as security does.
+type fakeKeychain struct {
+	t      *testing.T
+	root   *os.Root
+	items  map[keychain.Item]string
+	labels map[keychain.Item]string
+	// noLogin simulates a login keychain without crannog's item.
+	noLogin bool
+	created int
+}
+
+func (k *fakeKeychain) Create() error {
+	if k.noLogin {
+		return keychain.ErrNoLoginItem
+	}
+	k.created++
+	testfs.WriteFile(k.t, k.root, home.SecretsKeychain, "keychain", 0o600)
+	return nil
+}
+
+func (k *fakeKeychain) Unlock() error {
+	if k.noLogin {
+		return keychain.ErrNoLoginItem
+	}
+	return nil
+}
+
+func (k *fakeKeychain) Set(service, account, label, value string) error {
+	it := keychain.Item{Service: service, Account: account}
+	k.items[it] = value
+	k.labels[it] = label
+	return nil
+}
+
+func (k *fakeKeychain) Get(service, account string) (string, bool, error) {
+	v, ok := k.items[keychain.Item{Service: service, Account: account}]
+	return v, ok, nil
+}
+
+func (k *fakeKeychain) Delete(service, account string) (bool, error) {
+	it := keychain.Item{Service: service, Account: account}
+	_, ok := k.items[it]
+	delete(k.items, it)
+	return ok, nil
+}
+
+func (k *fakeKeychain) Items() ([]keychain.Item, error) {
+	return slices.SortedFunc(maps.Keys(k.items), func(a, b keychain.Item) int {
+		return strings.Compare(a.Service+" "+a.Account, b.Service+" "+b.Account)
+	}), nil
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/hettiger/crannog/internal/config"
 	"github.com/hettiger/crannog/internal/git"
 	"github.com/hettiger/crannog/internal/home"
+	"github.com/hettiger/crannog/internal/keychain"
 	"github.com/hettiger/crannog/internal/naming"
 	"github.com/hettiger/crannog/internal/open"
 	"github.com/hettiger/crannog/internal/openssh"
@@ -52,6 +53,12 @@ type Manager struct {
 	// TCPChecker checks that a server in a crannog accepts connections,
 	// for crannog open.
 	TCPChecker TCPChecker
+	// Keychain is crannog's keychain of secrets.
+	Keychain Keychain
+
+	// repoErr is why Repo is nil, for the commands that work outside a
+	// repository (NewOutsideRepository).
+	repoErr error
 }
 
 // SSHClient runs the system ssh with the user's SSH configuration
@@ -80,6 +87,19 @@ type TCPChecker interface {
 
 // New returns a manager for the repository of the current directory.
 func New(u *ui.UI) (*Manager, error) {
+	m, err := NewOutsideRepository(u)
+	if err != nil {
+		return nil, err
+	}
+	if err := m.needRepo(); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// NewOutsideRepository returns a manager like New, also outside a
+// repository: then Repo is nil, and what needs one fails with the reason.
+func NewOutsideRepository(u *ui.UI) (*Manager, error) {
 	containerCLI, err := runtime.LookPathCLI()
 	if err != nil {
 		return nil, err
@@ -88,10 +108,7 @@ func New(u *ui.UI) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
-	repo, err := repository.Open(cwd)
-	if err != nil {
-		return nil, err
-	}
+	repo, repoErr := repository.Open(cwd)
 	h, err := home.OpenCrannogHome()
 	if err != nil {
 		return nil, err
@@ -116,12 +133,16 @@ func New(u *ui.UI) (*Manager, error) {
 		SSHClient:    openssh.Client{},
 		Opener:       open.Opener{},
 		TCPChecker:   tcpcheck.Checker{},
+		Keychain:     &systemKeychain{Keychain: keychain.Keychain{Path: h.Abs(home.SecretsKeychain)}},
+		repoErr:      repoErr,
 	}, nil
 }
 
 // target is the crannog of one start branch.
 type target struct {
 	branch string
+	// repoID is the id of the crannog's repository.
+	repoID string
 	names  naming.Names
 	dir    HostDir
 }
@@ -132,6 +153,7 @@ func (m *Manager) target(branch string) (*target, error) {
 	s := slug.BranchSlug(branch)
 	t := &target{
 		branch: branch,
+		repoID: m.Repo.ID,
 		names:  naming.New(m.Repo.ID8(), s),
 		dir:    newHostDir(m.CrannogHome, m.Repo.ID, s),
 	}

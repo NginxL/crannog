@@ -1,0 +1,98 @@
+# 0033. Proxy secrets
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+
+## Context
+
+The proxy adds credentials to requests, so they never enter a crannog
+([ADR 0009](0009-iron-proxy-proxy-causeway.md)). iron-proxy reads them from
+files, the environment or external stores such as 1Password or Vault; it
+cannot read the macOS keychain, as it runs in a Linux VM. Something must
+put the user's tokens there: one token is often needed in every
+repository, another in one repository only, and the setup that names them
+is shared with the team in the repository. A token on the host's disk is
+found by programs that scan for secrets and ends up in backups.
+
+## Decision
+
+- **Levels:** a secret is set globally, for a repository or for a crannog.
+  A crannog uses the most specific one. `iron-proxy.yaml` names a secret
+  only by its name, as `/etc/iron-proxy/secrets/<name>`, so where it comes
+  from is each user's choice and never a change to the shared setup.
+- **Commands only:** `crannog secret set`, `forget` and `list`
+  ([secret](../features/secret.md)) maintain secrets; there are no files to
+  edit. Values are read hidden from the terminal or from a pipe, never
+  from arguments, and never shown.
+- **On the host, a keychain of crannog's own:**
+  `~/.crannog/secrets.keychain-db`, outside the user's search list, so the
+  user's keychains stay as they are. One generic password per secret:
+  service `crannog global`, `crannog repository <id>` or
+  `crannog crannog <id>/<slug>`, account the name, a label that names the
+  repository and branch. crannog creates it on the first `secret set`.
+- **Its password in the login keychain:** a random password, kept as the
+  one item "crannog keychain" in the login keychain. crannog unlocks its
+  keychain with it, so the user is never asked for a password. Seatbelt
+  leaves the login keychain read-only for crannog
+  ([ADR 0030](0030-seatbelt.md)): `install.sh` adds the item
+  ([ADR 0006](0006-repository-layout.md)). The keychain never locks
+  itself; it is locked after a restart, and crannog unlocks it again.
+- **Through `/usr/bin/security`:** no cgo. Passwords and values go on the
+  standard input of `security -i`, never into a process's arguments;
+  values are read with `-g`. crannog's own signature does not matter, so
+  an update of crannog asks nothing.
+- **In the proxy, a tmpfs:** the proxy has a tmpfs at
+  `/etc/iron-proxy/secrets`, under its read-only directory. crannog writes
+  the secrets that apply to the crannog there through `container exec` on
+  stdin, removes the others and reloads the proxy: when the proxy starts,
+  before the crannog starts, when `secret set` or `forget` changes a
+  secret a running proxy uses, and on `crannog apply`. Plaintext exists
+  only in the proxy's memory.
+- **Lifecycle:** `destroy` deletes the crannog's own level. Removing a
+  repository's secrets with it stays possible by the id in the service;
+  cleanup of repositories is later work.
+- **Every rule sets `require_tls`**, so a secret never travels over plain
+  HTTP ([ADR 0009](0009-iron-proxy-proxy-causeway.md)).
+
+The [spike](../spikes/proxy-secrets/README.md) confirmed the tmpfs and the
+keychain in Seatbelt without a dialog.
+
+## Alternatives
+
+- **One path per level in `iron-proxy.yaml`, three mounts:** no copies,
+  but the shared setup would decide the level, and a colleague who wants a
+  more specific secret would change it for everyone.
+- **Files in `~/.crannog`, mode 0600, copied into a host directory the
+  proxy mounts:** simple, but plaintext on the host's disk and in backups.
+- **Encrypting those files with a key in the keychain:** the proxy still
+  needs plaintext copies next to them.
+- **SQLite:** cgo or a large dependency; one item per secret is atomic on
+  its own.
+- **The login keychain for the secrets themselves:** clutters the user's
+  keychain; removing crannog would leave items behind.
+- **A password of the user's own for crannog's keychain:** a prompt after
+  every restart. It can be added later as an option.
+- **A named volume per proxy:** a disk image on the host with the value in
+  plaintext.
+- **iron-proxy's `env` source:** fixed at the proxy's start; a new token
+  needs a restart.
+- **1Password, Vault or AWS as the source:** possible in `iron-proxy.yaml`
+  as it is, but needs an access token in the proxy, itself a secret, and
+  an account.
+- **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
+  understand iron-proxy's rule format.
+
+## Consequences
+
+- A secret is set once for all crannogs, or more specifically where
+  needed, without touching the shared setup.
+- Programs that scan the disk for secrets and backups find none: the
+  keychain is encrypted, the proxy keeps them in memory.
+- A process of the same user that targets crannog can still read them:
+  through `security` or `container exec` into the proxy.
+- Installing with `go install` alone leaves out the login item:
+  `secret set` then fails and points to `install.sh`. Without crannog's
+  keychain, nothing about secrets runs.
+- Proxies created before the tmpfs are rebuilt once
+  ([ADR 0022](0022-rebuilds.md)).
+- Starting a proxy with secrets takes an `exec` per secret and a reload.

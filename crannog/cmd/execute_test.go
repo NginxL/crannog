@@ -3,10 +3,14 @@ package cmd
 import (
 	"io"
 	"testing"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // execute runs crannog with args and returns its error. Flags keep their
-// values between runs, so it resets those of open and ssh afterwards.
+// values between runs, so it resets those of open, ssh and secret
+// afterwards.
 // pflag keeps the position of a -- too: args with -- break later runs.
 func execute(t *testing.T, args ...string) error {
 	t.Helper()
@@ -21,6 +25,10 @@ func execute(t *testing.T, args ...string) error {
 		}
 		for _, c := range []string{"host", "path", "hostpath", "copy"} {
 			sshCmd.Flags().Lookup(c).Changed = false
+		}
+		secretGlobal, secretRepository, secretCrannog, secretAll = false, false, false, false
+		for _, c := range []*cobra.Command{secretSetCmd, secretForgetCmd, secretListCmd} {
+			c.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
 		}
 	})
 	rootCmd.SetOut(io.Discard)

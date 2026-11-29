@@ -157,3 +157,36 @@ func TestSSHCommand(t *testing.T) {
 	require.NoError(t, err, out)
 	assert.Equal(t, "in-repo\n", out, "a login shell in dir, reading stdin")
 }
+
+func TestSecretScripts(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, value string) {
+		t.Helper()
+		out, err := runSSHScript(t, writeSecretScript, value, []string{"PATH=" + os.Getenv("PATH")}, dir, name)
+		require.NoError(t, err, out)
+	}
+	write("github-token", "v1 with spaces\n")
+	write("npm-token", "n")
+	write("github-token", "v2")
+	r := testfs.Root(t, dir)
+	assert.Equal(t, "v2", testfs.ReadFile(t, r, "github-token"), "replaced, exactly as given")
+	info, err := r.Stat("npm-token")
+	require.NoError(t, err)
+	assert.Equal(t, fs.FileMode(0o600), info.Mode().Perm(), "readable by the proxy's user only")
+
+	testfs.WriteFile(t, r, ".stale.tmp", "x", 0o600)
+	testfs.WriteFile(t, r, "old", "x", 0o600)
+	runScript(t, pruneSecretsScript, dir, "github-token", "missing")
+	entries, err := fs.ReadDir(r.FS(), ".")
+	require.NoError(t, err)
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	assert.Equal(t, []string{"github-token"}, names, "only the named secrets stay")
+
+	runScript(t, pruneSecretsScript, dir)
+	entries, err = fs.ReadDir(r.FS(), ".")
+	require.NoError(t, err)
+	assert.Empty(t, entries)
+}

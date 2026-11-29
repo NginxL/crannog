@@ -83,7 +83,7 @@ func (m *Manager) repairOne(n naming.Names, d HostDir, running map[string]bool, 
 	}
 	if sessions == 0 && (running[n.Container] || running[n.Proxy]) {
 		branch, _ := d.Branch()
-		t := &target{branch: branch, names: n, dir: d}
+		t := &target{branch: branch, repoID: m.Repo.ID, names: n, dir: d}
 		m.UI.Printf("The crannog of %s runs without a session.\n", branch)
 		return m.stop(t)
 	}

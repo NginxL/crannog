@@ -45,6 +45,10 @@ func (m *Manager) Destroy(branchArg string) error {
 	if err := m.remove(t); err != nil {
 		return err
 	}
+	// The crannog's own secrets go with it (ADR 0033).
+	if err := m.forgetCrannogSecrets(t); err != nil {
+		m.UI.Printf("Warning: the secrets of the crannog of %s stay in crannog's keychain: %v\n", t.branch, err)
+	}
 	return t.dir.removeAll()
 }
 

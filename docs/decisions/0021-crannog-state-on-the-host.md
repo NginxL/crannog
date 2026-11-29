@@ -22,6 +22,7 @@ can be interrupted at any point.
     presets/<name>/             # user presets (ADR 0026)
     ssh/                        # SSH causeway (ADR 0032): the config users
                                 # include, the client key
+    secrets.keychain-db         # crannog's keychain of secrets (ADR 0033)
     repositories/<id>/
       path                      # git common dir, for humans and cleanup
       approved/<sha256>/        # approved setups, by setup hash (ADR 0024)
@@ -31,12 +32,15 @@ can be interrupted at any point.
         crannog                 # hash of the approved setup it uses
         config-checksum         # checksum of the interpolated config.yml
                                 # its containers were created with
+        containers              # version of how crannog created its
+                                # containers (ADR 0022)
         agents-dir-mount        # where the agent homes are mounted
                                 # writable in the crannog, or empty
         lock                    # see ADR 0019
         sessions/<uuid>.yml     # one per running session
         proxy/                  # mounted read-only into the proxy: CA, key,
-                                # secrets/, iron-proxy.yaml
+                                # iron-proxy.yaml, the empty mount point
+                                # secrets/ of a tmpfs (ADR 0033)
         ca/                     # ca.crt, for the setup to mount (CRANNOG_CA_DIR)
         ssh/                    # Host block, known_hosts and host key of
                                 # the SSH causeway (ADR 0032)
