@@ -9,10 +9,11 @@
 # Uses the real ~/.crannog: the managed instructions blocks land in your
 # agent homes, as with any crannog. The secrets section needs the item
 # "crannog keychain" of install.sh in the login keychain and creates
-# ~/.crannog/secrets.keychain-db if it is missing; it sets secrets only for
-# its own repository and crannogs and forgets them again. SSH runs with a config of its own that
-# includes ~/.crannog/ssh/config; ~/.ssh is not touched. Crannogs are destroyed afterwards;
-# approved setups and images are kept, as with crannog destroy.
+# ~/.crannog/secrets/crannog-secrets.keychain-db if it is missing; it sets
+# secrets only for its own repository and crannogs and forgets them again.
+# SSH runs with a config of its own that includes ~/.crannog/ssh/config;
+# ~/.ssh is not touched. Crannogs are destroyed afterwards; approved setups
+# and images are kept, as with crannog destroy.
 #
 # Run it in a terminal: some steps ask for a setup approval (answer Yes).
 #
@@ -400,7 +401,7 @@ if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>
   check "secret list shows the levels" ok has '^smoke-token *crannog *repository' cn secret list
   check "secret list <name> shows where" ok has 'smoke-app, main *crannog' cn secret list smoke-token
   check "values are not in the crannog's state on the host" fail \
-    grep -rqF crannog-value "$HOME/.crannog/repositories/$ID" "$HOME/.crannog/secrets.keychain-db"
+    grep -rqF crannog-value "$HOME/.crannog/repositories/$ID" "$HOME/.crannog/secrets"
   check "secret forget -c main" ok has 'now uses smoke-token of' cn secret forget smoke-token -c main
   check "the running proxy is back to the repository's level" ok [ "$(proxy_secret smoke-token)" = repo-value ]
   stop_bg main

@@ -22,7 +22,8 @@ can be interrupted at any point.
     presets/<name>/             # user presets (ADR 0026)
     ssh/                        # SSH causeway (ADR 0032): the config users
                                 # include, the client key
-    secrets.keychain-db         # crannog's keychain of secrets (ADR 0033)
+    secrets/                    # crannog's keychain of secrets,
+                                # crannog-secrets.keychain-db (ADR 0033)
     repositories/<id>/
       path                      # git common dir, for humans and cleanup
       approved/<sha256>/        # approved setups, by setup hash (ADR 0024)

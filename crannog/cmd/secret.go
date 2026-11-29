@@ -23,8 +23,9 @@ for an API: the agent only sees a placeholder. A secret is set globally, for
 a repository or for a crannog; a crannog uses the most specific one. Its
 setup's iron-proxy.yaml names it by its name, as /run/secrets/<name>.
 
-crannog keeps secrets in its own keychain, ~/.crannog/secrets.keychain-db,
-and gives each running proxy its secrets in memory, never on disk.`,
+crannog keeps secrets in its own keychain,
+~/.crannog/secrets/crannog-secrets.keychain-db, and gives each running proxy
+its secrets in memory, never on disk.`,
 }
 
 // addSecretLevelFlags adds --global, --repository and --crannog to set and

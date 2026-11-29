@@ -49,7 +49,7 @@ func read(t *testing.T, dir, name string) string {
 	return testfs.ReadFile(t, testfs.Root(t, dir), name)
 }
 
-const path = "/Users/me/.crannog/secrets.keychain-db"
+const path = "/Users/me/.crannog/secrets/crannog-secrets.keychain-db"
 
 // Passwords and values go on stdin, never into arguments.
 func TestCreateUnlockAndSetUseStdin(t *testing.T) {

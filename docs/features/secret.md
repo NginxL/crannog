@@ -44,10 +44,11 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
 
 1. Checks the name and the level; `-c` needs an existing crannog. `-r` and
    `-c` record the repository's path, to name it later.
-2. Creates crannog's keychain `~/.crannog/secrets.keychain-db` on the
-   first use and says so, or unlocks it, with the password from the item
-   "crannog keychain" in the login keychain. Without that item: an error
-   that points to `install.sh`.
+2. Creates crannog's keychain
+   `~/.crannog/secrets/crannog-secrets.keychain-db` (the directory
+   readable by the user only) on the first use and says so, or unlocks
+   it, with the password from the item "crannog keychain" in the login
+   keychain. Without that item: an error that points to `install.sh`.
 3. Reads the value: hidden, from the terminal; from a pipe, all of stdin
    without one trailing newline (`\n` or `\r\n`). Empty or larger than
    1.5 KiB (1536 bytes) is an error: the value goes as hex on one command
@@ -114,8 +115,9 @@ Without crannog's keychain, nothing runs.
 
 ### The keychain
 
-`~/.crannog/secrets.keychain-db` is not in the user's search list and
-never locks itself. Each secret is a generic password with the service
+`~/.crannog/secrets/crannog-secrets.keychain-db` is not in the user's
+search list and never locks itself. Neither the file nor its directory may be a
+symlink. Each secret is a generic password with the service
 `crannog global`, `crannog repository <id>` or
 `crannog crannog <id>/<slug>`, the name as account, and a label such as
 `github-token (~/code/acme/shop, feature/x)`, at most 256 bytes, with `?`

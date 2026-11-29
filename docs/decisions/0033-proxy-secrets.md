@@ -25,8 +25,10 @@ found by programs that scan for secrets and ends up in backups.
   edit. Values are read hidden from the terminal or from a pipe, never
   from arguments, and never shown.
 - **On the host, a keychain of crannog's own:**
-  `~/.crannog/secrets.keychain-db`, outside the user's search list, so the
-  user's keychains stay as they are. One generic password per secret:
+  `~/.crannog/secrets/crannog-secrets.keychain-db`, outside the user's
+  search list, so the user's keychains stay as they are. It has a
+  directory of its own, as `security` keeps a hidden lock file next to it;
+  Keychain Access names it after the file, `crannog-secrets`. One generic password per secret:
   service `crannog global`, `crannog repository <id>` or
   `crannog crannog <id>/<slug>`, account the name, a label that names the
   repository and branch. crannog creates it on the first `secret set`.

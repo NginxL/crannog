@@ -2,6 +2,7 @@ package crannog
 
 import (
 	"errors"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -93,6 +94,9 @@ func TestSetSecretCreatesTheKeychain(t *testing.T) {
 	f := newFixture(t)
 	f.set("github-token", secret.Global, "", "v1")
 	assert.Equal(t, 1, f.kc.created)
+	info, err := f.m.CrannogHome.Root.Lstat(home.Secrets)
+	require.NoError(t, err)
+	assert.Equal(t, fs.ModeDir|0o700, info.Mode(), "readable by the user only")
 	assert.Contains(t, f.out.String(), "Created crannog's keychain "+f.m.CrannogHome.Abs(home.SecretsKeychain)+"; its password is kept in your login keychain.")
 	assert.Contains(t, f.out.String(), "github-token is set globally.")
 	assert.Equal(t, "v1", f.kc.items[keychain.Item{Service: "crannog global", Account: "github-token"}])
@@ -479,9 +483,23 @@ func TestTmpfsCheckFailure(t *testing.T) {
 // security follows a symlink: crannog's keychain must be a regular file.
 func TestKeychainMustBeARegularFile(t *testing.T) {
 	f := newFixture(t)
+	require.NoError(t, f.m.CrannogHome.Root.Mkdir(home.Secrets, 0o700))
 	require.NoError(t, f.m.CrannogHome.Root.Symlink("elsewhere", home.SecretsKeychain))
 	_, err := f.m.SecretNames()
 	assert.ErrorContains(t, err, "is not a regular file")
+}
+
+// security follows a symlink: the keychain's directory must not be one.
+func TestKeychainDirectoryMustNotBeASymlink(t *testing.T) {
+	f := newFixture(t)
+	require.NoError(t, f.m.CrannogHome.Root.Mkdir("elsewhere", 0o700))
+	require.NoError(t, f.m.CrannogHome.Root.Symlink("elsewhere", home.Secrets))
+	_, err := f.m.SecretNames()
+	assert.ErrorContains(t, err, "is not a directory")
+	var called bool
+	err = f.m.SetSecret("github-token", secret.Global, "", value("v1", &called))
+	assert.ErrorContains(t, err, "is not a directory")
+	assert.Equal(t, 0, f.kc.created)
 }
 
 // apply leaves a stopped proxy alone.

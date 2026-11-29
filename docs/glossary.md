@@ -96,8 +96,8 @@ the agent homes.
 
 ## Crannog's keychain
 
-The keychain `~/.crannog/secrets.keychain-db` that holds the secrets on the
-host, outside the user's keychain search list. crannog unlocks it with a
+The keychain `~/.crannog/secrets/crannog-secrets.keychain-db` that holds
+the secrets on the host, outside the user's keychain search list. crannog unlocks it with a
 random password kept in the login keychain
 ([ADR 0033](decisions/0033-proxy-secrets.md)).
 

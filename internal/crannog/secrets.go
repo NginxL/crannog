@@ -84,9 +84,18 @@ func (k *systemKeychain) Unlock() error {
 }
 
 // keychainExists reports whether crannog's keychain exists. It must be a
-// regular file: security follows a symlink (ADR 0013).
+// regular file in a directory, neither a symlink: security follows them
+// (ADR 0013).
 func (m *Manager) keychainExists() (bool, error) {
-	info, err := m.CrannogHome.Root.Lstat(home.SecretsKeychain)
+	dir, err := m.CrannogHome.OpenDir(home.Secrets, false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer dir.Close()
+	info, err := dir.Lstat(home.SecretsKeychainFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -111,6 +120,13 @@ func (m *Manager) openKeychain(create bool) (bool, error) {
 	}
 	if !create {
 		return false, nil
+	}
+	dir, err := privateDir(m.CrannogHome.Root, home.Secrets)
+	if err != nil {
+		return false, err
+	}
+	if err := dir.Close(); err != nil {
+		return false, err
 	}
 	if err := m.Keychain.Create(); err != nil {
 		return false, err
