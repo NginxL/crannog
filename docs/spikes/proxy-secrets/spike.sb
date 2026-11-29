@@ -1,0 +1,16 @@
+;; The Seatbelt profile of the proxy secrets spike: the rules of crannog's
+;; profile (internal/seatbelt/profile.sb, ADR 0030) for the places the spike
+;; needs. Everything is allowed except writing files: that is denied
+;; everywhere but in the crannog home, the user's temporary directory and
+;; the terminal. The login keychain stays readable, not writable. Every
+;; parameter is an absolute path with symlinks resolved.
+(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write*
+  (subpath (param "CRANNOG_HOME"))
+  (subpath (param "TEMP_DIR"))
+  (literal "/dev/null")
+  (literal "/dev/tty")
+  (literal "/dev/dtracehelper")
+  (regex #"^/dev/ttys[0-9]+$"))
