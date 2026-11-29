@@ -13,7 +13,7 @@ import (
 )
 
 // namePattern is what a secret's name may look like. The name is the file
-// name of the secret in the proxy, /etc/iron-proxy/secrets/<name>.
+// name of the secret in the proxy, /run/secrets/<name>.
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
 // CheckName fails unless name can name a secret.

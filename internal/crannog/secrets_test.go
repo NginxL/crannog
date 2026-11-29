@@ -285,7 +285,7 @@ func TestProxyWithoutTmpfs(t *testing.T) {
 	var called bool
 	err := f.m.SetSecret("a", secret.Global, "", value("v", &called))
 	assert.ErrorContains(t, err, "not every running proxy could be updated")
-	assert.ErrorContains(t, err, "the proxy of the crannog of main has no tmpfs at /etc/iron-proxy/secrets, and crannog writes secrets nowhere else")
+	assert.ErrorContains(t, err, "the proxy of the crannog of main has no tmpfs at /run/secrets, and crannog writes secrets nowhere else")
 	assert.Nil(t, f.proxySecrets(tg))
 	assert.Equal(t, "v", f.kc.items[keychain.Item{Service: "crannog global", Account: "a"}], "the secret is set anyway")
 }

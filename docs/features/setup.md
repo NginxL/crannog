@@ -99,7 +99,7 @@ empty `secrets/`, where the proxy has a tmpfs with the crannog's
 - the management API at `http://127.0.0.1:9092`, reloaded with the key in
   `IRON_MANAGEMENT_API_KEY`.
 
-A secret is read as a file, `/etc/iron-proxy/secrets/<name>`, which
+A secret is read as a file, `/run/secrets/<name>`, which
 `crannog secret set` provides. Every rule that adds a secret to requests
 sets `require_tls: true`: a request over plain HTTP then keeps its
 placeholder. crannog does not check this; the default preset's

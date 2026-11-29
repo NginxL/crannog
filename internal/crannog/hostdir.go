@@ -66,8 +66,7 @@ func (d HostDir) exists() (bool, error) {
 	return true, r.Close()
 }
 
-// ProxyDir is mounted into the proxy: CA, configuration and the empty
-// mount point of the tmpfs for secrets.
+// ProxyDir is mounted into the proxy: CA and configuration.
 func (d HostDir) ProxyDir() string { return d.crannogHome.Abs(filepath.Join(d.path, proxyDir)) }
 
 // CADir is mounted into the crannog: ca.crt only.

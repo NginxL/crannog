@@ -89,7 +89,7 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	if err != nil {
 		return err
 	}
-	if err := t.dir.mkdirs(filepath.Join(proxyDir, "secrets"), caDir, sessionsDir); err != nil {
+	if err := t.dir.mkdirs(proxyDir, caDir, sessionsDir); err != nil {
 		return err
 	}
 	if err := m.prepareHost(cfg); err != nil {
@@ -203,8 +203,7 @@ func (m *Manager) createContainers(t *target, approved setup.Setup, cfg *config.
 		// Only the host writes the proxy's directory (ADR 0014).
 		Mounts: []runtime.Mount{{Source: t.dir.ProxyDir(), Target: proxyDirInProxy, ReadOnly: true}},
 		// Secrets are only in the proxy's memory, never on the host's
-		// disk (ADR 0033). Their mount point is the empty secrets/ in the
-		// proxy's directory.
+		// disk (ADR 0033).
 		Tmpfs: []string{secretsDirInProxy},
 		// The management API listens on loopback in the proxy only;
 		// crannog reads the key from the proxy's environment when it

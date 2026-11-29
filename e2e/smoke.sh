@@ -384,17 +384,17 @@ say "9. Secrets"
 # secret_set <value> <name> <flags...>: the value from a pipe.
 secret_set() { v="$1"; shift; (cd "$REPO" && printf '%s\n' "$v" | crannog secret set "$@"); }
 PROXY="crannog-${ID:0:8}-${REMOTE#crannog-}-proxy"
-proxy_secret() { container exec "$PROXY" cat "/etc/iron-proxy/secrets/$1"; }
+proxy_secret() { container exec "$PROXY" cat "/run/secrets/$1"; }
 if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>&1; then
   start_bg main
   check "the proxy has a tmpfs for secrets" ok \
-    container exec "$PROXY" sh -c 'grep -q "^[^ ]* /etc/iron-proxy/secrets tmpfs " /proc/mounts'
+    container exec "$PROXY" sh -c 'grep -q "^[^ ]* /run/secrets tmpfs " /proc/mounts'
   check "secret set -r from a pipe" ok secret_set repo-value smoke-token -r
   check "the running proxy got it" ok [ "$(proxy_secret smoke-token)" = repo-value ]
   # $(...) drops a trailing newline, the byte count does not.
   check "without the newline" ok [ "$(proxy_secret smoke-token | wc -c | tr -d ' ')" = 10 ]
   check "readable by the proxy's user only" ok \
-    container exec "$PROXY" sh -c '[ "$(stat -c %a /etc/iron-proxy/secrets/smoke-token)" = 600 ]'
+    container exec "$PROXY" sh -c '[ "$(stat -c %a /run/secrets/smoke-token)" = 600 ]'
   check "secret set -c main overrides it" ok secret_set crannog-value smoke-token -c main
   check "the running proxy uses the crannog's level" ok [ "$(proxy_secret smoke-token)" = crannog-value ]
   check "secret list shows the levels" ok has '^smoke-token *crannog *repository' cn secret list

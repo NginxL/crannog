@@ -27,13 +27,13 @@ completing names unlocks crannog's keychain.
 
 A name has letters, digits, `.`, `_` and `-`, starts with a letter or
 digit and has at most 128 characters. `iron-proxy.yaml` uses it as
-`/etc/iron-proxy/secrets/<name>` ([setup](setup.md#iron-proxyyaml)):
+`/run/secrets/<name>` ([setup](setup.md#iron-proxyyaml)):
 
 ```yaml
 - name: secrets
   config:
     secrets:
-      - source: { type: file, path: /etc/iron-proxy/secrets/github-token }
+      - source: { type: file, path: /run/secrets/github-token }
         replace: { proxy_value: proxy-github, match_headers: [Authorization] }
         rules: [{ host: api.github.com, require_tls: true }]
 ```
@@ -100,7 +100,7 @@ crannog whose host directory is.
 
 ### The proxy
 
-The proxy has a tmpfs at `/etc/iron-proxy/secrets`. crannog fills it
+The proxy has a tmpfs at `/run/secrets`. crannog fills it
 through `container exec`: each secret on stdin, as a file readable by the
 proxy's user only, then removes the files of other names and reloads the
 proxy. It does so when the proxy starts (before the crannog), when `set`

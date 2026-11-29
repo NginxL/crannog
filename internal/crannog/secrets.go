@@ -22,7 +22,7 @@ import (
 
 // secretsDirInProxy is the tmpfs in the proxy that holds the secrets of
 // the crannog, one file per name (ADR 0033).
-const secretsDirInProxy = "/etc/iron-proxy/secrets"
+const secretsDirInProxy = "/run/secrets"
 
 // maxSecretSize bounds a secret's value. It goes as hex on a command line
 // of security -i, which takes at most 4 KiB (package keychain); with the

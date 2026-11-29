@@ -18,7 +18,7 @@ found by programs that scan for secrets and ends up in backups.
 
 - **Levels:** a secret is set globally, for a repository or for a crannog.
   A crannog uses the most specific one. `iron-proxy.yaml` names a secret
-  only by its name, as `/etc/iron-proxy/secrets/<name>`, so where it comes
+  only by its name, as `/run/secrets/<name>`, so where it comes
   from is each user's choice and never a change to the shared setup.
 - **Commands only:** `crannog secret set`, `forget` and `list`
   ([secret](../features/secret.md)) maintain secrets; there are no files to
@@ -41,11 +41,11 @@ found by programs that scan for secrets and ends up in backups.
   standard input of `security -i`, never into a process's arguments.
   crannog's own signature does not matter, so an update of crannog asks
   nothing.
-- **In the proxy, a tmpfs:** the proxy has a tmpfs at
-  `/etc/iron-proxy/secrets`, under its read-only directory. crannog writes
-  the secrets that apply to the crannog there through `container exec` on
-  stdin, removes the others and reloads the proxy, whenever what applies
-  to a running proxy changes ([secret](../features/secret.md#the-proxy)).
+- **In the proxy, a tmpfs:** the proxy has a tmpfs at `/run/secrets`,
+  where Docker and Compose put secrets too. crannog writes the secrets
+  that apply to the crannog there through `container exec` on stdin,
+  removes the others and reloads the proxy, whenever what applies to a
+  running proxy changes ([secret](../features/secret.md#the-proxy)).
   Plaintext exists only in the proxy's memory.
 - **Lifecycle:** `destroy` deletes the crannog's own level. A repository's
   secrets can be removed with it by the id in the service.
@@ -68,6 +68,9 @@ keychain in Seatbelt without a dialog.
   keychain; removing crannog would leave items behind.
 - **A password of the user's own for crannog's keychain:** a prompt after
   every restart. It can be added later as an option.
+- **The tmpfs at `/etc/iron-proxy/secrets`, next to the configuration:**
+  the read-only mount of the proxy's directory needs an empty mount point
+  for it on the host. `/secrets` is shorter but follows no convention.
 - **A named volume per proxy:** a disk image on the host with the value in
   plaintext.
 - **iron-proxy's `env` source:** fixed at the proxy's start; a new token

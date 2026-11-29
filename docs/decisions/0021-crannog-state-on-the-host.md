@@ -37,8 +37,7 @@ can be interrupted at any point.
         lock                    # see ADR 0019
         sessions/<uuid>.yml     # one per running session
         proxy/                  # mounted read-only into the proxy: CA, key,
-                                # iron-proxy.yaml, the empty mount point
-                                # secrets/ of a tmpfs (ADR 0033)
+                                # iron-proxy.yaml
         ca/                     # ca.crt, for the setup to mount (CRANNOG_CA_DIR)
         ssh/                    # Host block, known_hosts and host key of
                                 # the SSH causeway (ADR 0032)
