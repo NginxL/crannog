@@ -20,6 +20,7 @@ Direct dependencies besides Cobra ([ADR 0001](0001-go-and-cobra.md)):
 | `golang.org/x/term` | Detecting terminals | BSD-3-Clause |
 | `charm.land/huh/v2` | Confirmations, approvals, pickers, the spinner | MIT |
 | `charm.land/lipgloss/v2` | Tables and styling | MIT |
+| `charm.land/fang/v2` | Styled help and errors, `--version`, `man` ([ADR 0001](0001-go-and-cobra.md)) | MIT |
 | `github.com/stretchr/testify` | Tests (`require`, `assert`) | MIT |
 | `golang.org/x/crypto/ssh` | Keys of the SSH causeway: generating them in OpenSSH's format, reading them back ([ADR 0032](0032-ssh-causeway.md)) | BSD-3-Clause |
 
@@ -46,4 +47,6 @@ requires:
 - All dependencies are permissively licensed and compatible with the MIT
   license. Release binaries must ship their license texts and NOTICE files;
   `make THIRD_PARTY_NOTICES` collects them with `go-licenses`.
-- Bubble Tea and other Charm modules come in as indirect dependencies.
+- Bubble Tea and other Charm modules come in as indirect dependencies,
+  and through fang mango and roff for the man page and Charm's palette
+  (charmtone, a pseudo-version).

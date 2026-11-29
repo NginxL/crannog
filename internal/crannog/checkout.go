@@ -171,7 +171,7 @@ func (m *Manager) ensureRunning(t *target, src *source) error {
 				return err
 			}
 			if len(found) > 0 {
-				err := fmt.Errorf("cannot check out %s: the following resources already exist\n  %s\nRemove them, then run crannog checkout again.",
+				err := fmt.Errorf("cannot check out %s: the following resources already exist\n  %s\nRemove them, then run crannog checkout again",
 					t.branch, strings.Join(found, "\n  "))
 				return errors.Join(err, t.dir.removeAll())
 			}

@@ -82,6 +82,10 @@ the state, it does without a command.
   ([ADR 0015](0015-git-causeway.md)), also saying how many running sessions
   end.
 - **`preset publish`** asks before replacing an existing `.crannog/`.
+- **Help, version, hidden commands:** `-h`/`--help` on every command,
+  `-v`/`--version` on `crannog`; no `version` command. `help`,
+  `completion` and `man` work but are hidden from the command list, to
+  keep it short.
 - **Completion:** Cobra's `completion` command. A command's first argument
   completes to what can work there: `checkout` to the local branches,
   `apply`, `stop`, `destroy`, `ssh` and `open` to the start branches

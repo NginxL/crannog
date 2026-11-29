@@ -93,7 +93,8 @@ git push crannog-<slug> main          # your new commits into the crannog
 
 `crannog completion <shell>` prints a completion script for bash, zsh,
 fish or PowerShell, which completes branches, preset names and secret
-names; see `crannog completion --help`.
+names; see `crannog completion --help`. `crannog man` prints a man page
+of all commands. Both are left out of the command list.
 
 ## Tools on your Mac
 

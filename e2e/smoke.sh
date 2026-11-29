@@ -126,7 +126,7 @@ say "Preconditions"
 command -v container >/dev/null || { echo "container CLI not found"; exit 1; }
 container system status >/dev/null 2>&1 || { echo "Run 'container system start' first"; exit 1; }
 info "$(container --version 2>&1 | head -1), macOS $(sw_vers -productVersion), $(git --version)"
-info "crannog $(crannog version)"
+info "$(crannog --version)"
 check "crannog preset list shows default" ok has '^default *bundled' crannog preset list
 
 mkdir -p "$REPO"

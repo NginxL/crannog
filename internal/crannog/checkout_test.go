@@ -307,7 +307,7 @@ func TestCheckoutRefusesExistingResources(t *testing.T) {
 		"  container "+tg.names.Container+"\n"+
 		"  network "+tg.names.Network+"\n"+
 		"  volume "+tg.names.WorkVolume+"\n"+
-		"Remove them, then run crannog checkout again.")
+		"Remove them, then run crannog checkout again")
 	assert.Empty(t, f.rt.calls, "nothing built, stopped or deleted")
 	assert.Empty(t, f.prompt.asked, "refused before the approval")
 	exists, err := tg.dir.exists()

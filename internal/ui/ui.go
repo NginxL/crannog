@@ -138,7 +138,13 @@ func trimNewline(s string) string {
 type Terminal struct{}
 
 func (Terminal) Interactive() bool {
-	return term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
+	return IsTerminal(os.Stdin) && IsTerminal(os.Stdout)
+}
+
+// IsTerminal reports whether f, a reader or writer, is a terminal.
+func IsTerminal(f any) bool {
+	fd, ok := f.(interface{ Fd() uintptr })
+	return ok && term.IsTerminal(int(fd.Fd()))
 }
 
 func (Terminal) Ask(question string) (bool, error) {
