@@ -88,8 +88,8 @@ in the crannog's `agents-dir-mount` file when it creates the containers.
 
 The proxy runs with `-config /etc/iron-proxy/iron-proxy.yaml`; crannog
 mounts the crannog's `proxy/` directory read-only at `/etc/iron-proxy`. It
-holds crannog's copy of `iron-proxy.yaml`, the CA (`ca.crt`, `ca.key`) and an
-empty `secrets/`, where the proxy has a tmpfs with the crannog's
+holds crannog's copy of `iron-proxy.yaml` and the CA (`ca.crt`, `ca.key`).
+The proxy has a tmpfs at `/run/secrets` with the crannog's
 [secrets](secret.md). crannog relies on:
 
 - the proxy listening on `:8080` (`CRANNOG_PROXY_URL`),
