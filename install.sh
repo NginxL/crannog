@@ -18,12 +18,18 @@
 #    git clients that do not load the shell's PATH (GUI apps such as Fork)
 #    find the helper. Without sudo if /usr/local/bin is writable; otherwise
 #    with sudo after asking, or the commands are printed instead.
+# 4. The man page that crannog man prints, as crannog.1 in
+#    /usr/local/share/man/man1, where man finds it, if it differs from the
+#    one there; with sudo like the links. A failing crannog man only warns.
 #
 # Running it again updates crannog and leaves what is in place unchanged.
 
 set -eu
 
 BIN_DIR="/usr/local/bin"
+MAN_DIR="/usr/local/share/man/man1"
+# MAN_TMP is the man page before it is installed, removed on exit.
+MAN_TMP=""
 BINARIES="crannog git-remote-crannog"
 KEYCHAIN_SERVICE="crannog keychain"
 KEYCHAIN_ACCOUNT="crannog"
@@ -145,6 +151,42 @@ sudo_links() {
   done
 }
 
+install_man_page() {
+  MAN_TMP="$(mktemp)"
+  trap 'rm -f "$MAN_TMP"' EXIT
+  target="$MAN_DIR/crannog.1"
+  if ! "$GO_BIN/crannog" man >"$MAN_TMP" 2>/dev/null || [ ! -s "$MAN_TMP" ]; then
+    say "Warning: crannog man failed; the man page is not installed"
+    return
+  fi
+  if [ -f "$target" ] && cmp -s "$MAN_TMP" "$target"; then
+    say "The man page in $MAN_DIR is up to date"
+    return
+  fi
+  if [ -e "$target" ] && { [ -L "$target" ] || [ ! -f "$target" ]; }; then
+    say "Warning: $target is not a file crannog installed; the man page is not installed"
+    return
+  fi
+
+  if mkdir -p "$MAN_DIR" 2>/dev/null && [ -w "$MAN_DIR" ]; then
+    install -m 644 "$MAN_TMP" "$target"
+    say "Installed the man page in $MAN_DIR (man crannog)"
+    return
+  fi
+
+  say ""
+  say "$MAN_DIR is not writable for you. crannog installs its man page there,"
+  say "so that man crannog finds it."
+  if ask "Install the man page with sudo?" \
+      && sudo mkdir -p "$MAN_DIR" && sudo install -m 644 "$MAN_TMP" "$target"; then
+    say "Installed the man page in $MAN_DIR (man crannog)"
+  else
+    say "Skipped. Install it yourself:"
+    say "  sudo mkdir -p $MAN_DIR"
+    say "  crannog man | sudo tee $target >/dev/null"
+  fi
+}
+
 install_keychain_item() {
   if security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" >/dev/null 2>&1; then
     say "\"$KEYCHAIN_SERVICE\" is in your login keychain"
@@ -176,6 +218,7 @@ main() {
   # The item first: the links may stop at a file that is in the way.
   install_keychain_item
   install_links
+  install_man_page
 
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;

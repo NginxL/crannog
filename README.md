@@ -38,8 +38,9 @@ curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | 
 This installs `crannog` and the git remote helper `git-remote-crannog`
 with `go install` and links both into `/usr/local/bin`, so that git
 clients that do not load your shell's `PATH`, such as GUI apps, find the
-helper. If `/usr/local/bin` is not writable for you, it asks to use
-`sudo` for the links, or prints the commands. It also adds one item,
+helper, and installs the man page (`man crannog`). If `/usr/local/bin`
+or the man directory is not writable for you, it asks to use `sudo`, or
+prints the commands. It also adds one item,
 "crannog keychain", to your login keychain: the password of crannog's own
 keychain for secrets. Run it again to update. From a checkout,
 `make install` does the same with the checkout's code, and `make build`
@@ -94,7 +95,8 @@ git push crannog-<slug> main          # your new commits into the crannog
 `crannog completion <shell>` prints a completion script for bash, zsh,
 fish or PowerShell, which completes branches, preset names and secret
 names; see `crannog completion --help`. `crannog man` prints a man page
-of all commands. Both are left out of the command list.
+of all commands, which `install.sh` installs (`man crannog`). Both are
+left out of the command list.
 
 ## Tools on your Mac
 

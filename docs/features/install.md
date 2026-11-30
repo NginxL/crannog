@@ -7,7 +7,8 @@
 ## Summary
 
 `install.sh` installs or updates crannog: the binaries, their symlinks in
-`/usr/local/bin`, and what crannog cannot set up itself in Seatbelt.
+`/usr/local/bin`, its man page, and what crannog cannot set up itself in
+Seatbelt.
 
 ## Usage
 
@@ -49,6 +50,12 @@ make install          # ./install.sh --local
    asks on the terminal whether to use `sudo` for the links (and for
    creating `/usr/local/bin`); declined, failed, or without a terminal, it
    prints the commands instead.
+5. Installs the man page that `crannog man` prints as
+   `/usr/local/share/man/man1/crannog.1`, where `man crannog` finds it,
+   unless the one there is the same. Without `sudo` if the directory can be
+   created and written; otherwise like the links, asking for `sudo` or
+   printing the commands. If `crannog man` fails, or something other than
+   a file is in the way, it warns and leaves the man page out.
 
 Everything runs from one function at the end of the script, so a partly
 downloaded script does nothing. Running it again updates crannog.

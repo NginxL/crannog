@@ -31,7 +31,8 @@ Containers, which unit tests do not.
 - **Installing:** `install.sh` in the module's root, run with
   `curl ... | bash`: `go install github.com/hettiger/crannog/...@latest`
   installs both binaries, symlinks in `/usr/local/bin` make them visible
-  to git clients without the shell's `PATH`, and it does what crannog
+  to git clients without the shell's `PATH`, it installs the man page in
+  `/usr/local/share/man/man1`, and it does what crannog
   cannot do in Seatbelt ([ADR 0030](0030-seatbelt.md)), such as adding an
   item to the login keychain. Go is required, `GOPATH/bin` in `PATH` is
   not. `make install` runs it with `--local`, which installs the checkout

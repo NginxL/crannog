@@ -61,4 +61,5 @@ crannog help [command]      # the same as --help
 - **Completion:** prints a completion script for the shell; what completes
   where is in [ADR 0027](../decisions/0027-cli-commands.md).
 - **Man page:** prints a man page of all commands to stdout, e.g.
-  `crannog man > /usr/local/share/man/man1/crannog.1`. Nothing installs it.
+  `crannog man > /usr/local/share/man/man1/crannog.1`;
+  [install.sh](install.md) installs it there.
