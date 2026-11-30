@@ -97,7 +97,7 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	if err := t.dir.mkdirs(proxyDir, caDir, sessionsDir); err != nil {
 		return err
 	}
-	if err := m.prepareHost(cfg); err != nil {
+	if err := m.prepareHost(t, cfg); err != nil {
 		return err
 	}
 	if err := m.prepareImages(approved, hash, cfg); err != nil {
@@ -152,10 +152,11 @@ func (m *Manager) transferRepository(t *target) error {
 	return nil
 }
 
-// prepareHost creates the directories crannog provides on the host. It
-// never writes into them: crannogs can write there (ADR 0014).
-func (m *Manager) prepareHost(cfg *config.Config) error {
-	for _, d := range []string{home.Agents, home.Cache} {
+// prepareHost creates the directories crannog provides on the host: the
+// agent homes, the caches and the repository's shared directory. It never
+// writes into them: crannogs can write there (ADR 0014).
+func (m *Manager) prepareHost(t *target, cfg *config.Config) error {
+	for _, d := range []string{home.Agents, home.Cache, home.SharedPath(t.repoID)} {
 		if err := hostfs.MkdirAll(m.CrannogHome.Root, d); err != nil {
 			return err
 		}
@@ -414,7 +415,7 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 	if err != nil {
 		return err
 	}
-	if err := m.prepareHost(cfg); err != nil {
+	if err := m.prepareHost(t, cfg); err != nil {
 		return err
 	}
 	if err := m.prepareImages(approved, hash, cfg); err != nil {

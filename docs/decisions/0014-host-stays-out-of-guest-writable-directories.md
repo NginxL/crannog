@@ -8,7 +8,8 @@
 Guests can write to some host directories: the agent homes in
 `~/.crannog/agents/` and the caches in `~/.crannog/cache/` are mounted
 writable into every crannog ([ADR 0011](0011-agent-home.md),
-[ADR 0012](0012-shared-package-caches.md)). A guest can place symlinks to
+[ADR 0012](0012-shared-package-caches.md)), a repository's shared directory
+into its crannogs ([ADR 0035](0035-shared-directory.md)). A guest can place symlinks to
 host paths there, or swap a directory for a symlink while crannog works on
 it, and so make crannog read, overwrite or chmod host files. Host code that
 works in such a directory has to be safe against a concurrent attacker at

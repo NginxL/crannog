@@ -61,6 +61,12 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "main", branch)
 	assert.Equal(t, f.m.Repo.CommonDir+"\n", testfs.ReadFile(t, f.m.CrannogHome.Root, filepath.Join(home.RepositoryPath(f.m.Repo.ID), home.PathFile)))
+	shared := home.SharedPath(f.m.Repo.ID)
+	info, err := f.m.CrannogHome.Root.Lstat(shared)
+	require.NoError(t, err)
+	assert.True(t, info.IsDir(), "the shared directory is created")
+	assert.Contains(t, f.rt.specs[tg.names.Container].Mounts,
+		runtime.Mount{Source: f.m.CrannogHome.Abs(shared), Target: "/shared"}, "the preset mounts it writable")
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[tg.names.Container].State)
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[tg.names.Proxy].State)
 	assert.Empty(t, testgit.Git(t, f.dir, "remote"), "the remote exists only while the crannog runs")
@@ -101,6 +107,8 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, exists)
 	assert.Empty(t, testgit.Git(t, f.dir, "remote"))
+	_, err = f.m.CrannogHome.Root.Lstat(shared)
+	assert.NoError(t, err, "the shared directory belongs to the repository, not the crannog")
 }
 
 // tokenSetup is the default setup with a value from the host.

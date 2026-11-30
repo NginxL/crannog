@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0010](../decisions/0010-proxy-address.md), [0013](../decisions/0013-host-file-access.md), [0014](../decisions/0014-host-stays-out-of-guest-writable-directories.md), [0015](../decisions/0015-git-causeway.md), [0016](../decisions/0016-git-author-from-the-host.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0020](../decisions/0020-readiness-marker.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0026](../decisions/0026-presets.md), [0027](../decisions/0027-cli-commands.md), [0029](../decisions/0029-managed-instructions-block.md), [0032](../decisions/0032-ssh-causeway.md), [0033](../decisions/0033-proxy-secrets.md)
+- **Decisions:** [0010](../decisions/0010-proxy-address.md), [0013](../decisions/0013-host-file-access.md), [0014](../decisions/0014-host-stays-out-of-guest-writable-directories.md), [0015](../decisions/0015-git-causeway.md), [0016](../decisions/0016-git-author-from-the-host.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0020](../decisions/0020-readiness-marker.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0026](../decisions/0026-presets.md), [0027](../decisions/0027-cli-commands.md), [0029](../decisions/0029-managed-instructions-block.md), [0032](../decisions/0032-ssh-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0035](../decisions/0035-shared-directory.md)
 
 ## Summary
 
@@ -100,9 +100,11 @@ and commits remain. Starting another session recreates the remote, not those
 upstream settings.
 
 crannog generates the CA on the host. The host never touches the agent
-homes and caches, which crannogs can write to: the crannog creates the agent
-homes and writes the block itself, if the agent homes are mounted writable
-(`CRANNOG_AGENTS_DIR`). The proxy mounts its directory read-only. A
+homes, the caches and the repository's
+[shared directory](setup.md#shared-directory), which crannogs can write to;
+it only creates their directories when it builds or rebuilds a crannog. The
+crannog creates the agent homes and writes the block itself, if the agent
+homes are mounted writable (`CRANNOG_AGENTS_DIR`). The proxy mounts its directory read-only. A
 symlinked directory in crannog's state in `~/.crannog` is an error, never
 followed. The approval diff is `git diff --no-index` between directories
 named `approved` and `.crannog`, built in a temporary directory

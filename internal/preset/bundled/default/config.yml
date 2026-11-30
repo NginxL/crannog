@@ -11,6 +11,7 @@
 #   CRANNOG_AGENTS_DIR  ~/.crannog/agents, the agent homes (host path)
 #   CRANNOG_CACHE_DIR   ~/.crannog/cache, the package caches (host path)
 #   CRANNOG_CA_DIR      this crannog's CA certificate (host path)
+#   CRANNOG_SHARED_DIR  the repository's shared directory (host path)
 #   CRANNOG_REPO_DIR    the repository's path in the crannog
 #   CRANNOG_PROXY_URL   the proxy's URL in the crannog
 #
@@ -79,3 +80,8 @@ mounts:
     target: /home/agent/.crannog/agents
   - source: ${CRANNOG_CACHE_DIR}
     target: /home/agent/.crannog/cache
+
+  # Shared by all crannogs of this repository. The agents' instructions
+  # name /shared.
+  - source: ${CRANNOG_SHARED_DIR}
+    target: /shared

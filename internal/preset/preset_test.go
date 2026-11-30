@@ -60,7 +60,7 @@ func TestBundledDefault(t *testing.T) {
 	assert.Empty(t, c.HostVariables(), "the default preset reads nothing from the host")
 	_, err = c.Expand(config.Vars{Crannog: map[string]string{
 		config.AgentsDir: "/a", config.CacheDir: "/c", config.CADir: "/ca",
-		config.RepoDir: "/work/r", config.ProxyURL: config.ProxyURLValue,
+		config.SharedDir: "/s", config.RepoDir: "/work/r", config.ProxyURL: config.ProxyURLValue,
 	}}, "/Users/me")
 	require.NoError(t, err)
 }
