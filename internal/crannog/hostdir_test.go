@@ -55,7 +55,7 @@ func TestHostDirRefusesSymlinks(t *testing.T) {
 	assert.ErrorContains(t, err, "not a directory")
 	_, err = f.m.List()
 	require.NoError(t, err)
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 	check()
 }
 
@@ -85,7 +85,7 @@ func TestSelfRepairIgnoresMalformedRemotes(t *testing.T) {
 	slug := "../../../../unrelated"
 	testgit.Git(t, f.dir, "config", "remote.crannog-"+slug+".url", "crannog::"+slug)
 
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 	_, err := f.m.List()
 	require.NoError(t, err)
 	check()

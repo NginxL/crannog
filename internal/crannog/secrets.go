@@ -18,6 +18,7 @@ import (
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/secret"
 	"github.com/hettiger/crannog/internal/session"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // secretsDirInProxy is the tmpfs in the proxy that holds the secrets of
@@ -134,7 +135,7 @@ func (m *Manager) openKeychain(create bool) (bool, error) {
 	if exists, err := m.keychainExists(); err != nil || !exists {
 		return false, errors.Join(err, fmt.Errorf("security did not create %s", m.CrannogHome.Abs(home.SecretsKeychain)))
 	}
-	m.UI.Printf("Created crannog's keychain %s; its password is kept in your login keychain.\n", m.CrannogHome.Abs(home.SecretsKeychain))
+	m.UI.Done("Created crannog's keychain %s; its password is kept in your login keychain", ui.Dim(m.CrannogHome.Abs(home.SecretsKeychain)))
 	return true, nil
 }
 
@@ -236,7 +237,7 @@ func (m *Manager) refreshSecrets(t *target) error {
 	if err := m.syncSecrets(t); err != nil {
 		return err
 	}
-	m.UI.Printf("Gave the proxy of the crannog of %s its secrets.\n", t.branch)
+	m.UI.Done("Gave the proxy its secrets")
 	return nil
 }
 
@@ -373,7 +374,7 @@ func (m *Manager) SetSecret(name string, kind secret.Kind, branchArg string, val
 	if err := m.Keychain.Set(sc.level.Service(), name, labelText(label), v); err != nil {
 		return err
 	}
-	m.UI.Printf("%s is set %s.\n", name, sc.where)
+	m.UI.Done("%s is set %s", ui.Bold(name), sc.where)
 	after, err := m.secretItems()
 	if err != nil {
 		return err
@@ -410,13 +411,14 @@ func (m *Manager) printOverrides(name string, level secret.Level, items []secret
 			continue
 		}
 		where, _ := m.levelDisplay(it.Level)
-		lines = append(lines, fmt.Sprintf("  %s (%s)", where, it.Level.Kind))
+		lines = append(lines, fmt.Sprintf("%s (%s)", where, it.Level.Kind))
 	}
 	if len(lines) == 0 {
 		return
 	}
 	sort.Strings(lines)
-	m.UI.Printf("Overridden in:\n%s\n", strings.Join(lines, "\n"))
+	m.UI.Warn("Overridden in")
+	m.UI.Items(lines...)
 }
 
 // ForgetSecret deletes the secret name from the levels of kinds (crannog
@@ -491,7 +493,7 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 		}
 		return fmt.Errorf("%s is not set %s", name, joinList(notWhere, "or"))
 	}
-	m.UI.Printf("%s is forgotten %s.\n", name, joinList(where, "and"))
+	m.UI.Done("%s is forgotten %s", ui.Bold(name), joinList(where, "and"))
 	after, err := m.secretItems()
 	if err != nil {
 		return errors.Join(append(errs, err)...)
@@ -513,11 +515,11 @@ func (m *Manager) printFallback(name string, removed []secret.Level, items []sec
 	case secret.Crannog:
 		branch, _ := newHostDir(m.CrannogHome, narrowest.RepoID, narrowest.Slug).Branch()
 		if l, ok := secret.UsedLevel(items, name, narrowest.RepoID, narrowest.Slug); ok && branch != "" {
-			m.UI.Printf("The crannog of %s now uses %s.\n", branch, m.secretOf(name, l))
+			m.UI.Info("The crannog of %s now uses %s", ui.Branch(branch), m.secretOf(name, l))
 		}
 	case secret.Repository:
 		if l, ok := secret.UsedLevel(items, name, narrowest.RepoID, ""); ok {
-			m.UI.Printf("The crannogs of %s now use %s.\n", m.repoDisplay(narrowest.RepoID), m.secretOf(name, l))
+			m.UI.Info("The crannogs of %s now use %s", m.repoDisplay(narrowest.RepoID), m.secretOf(name, l))
 		}
 	}
 }
@@ -624,7 +626,8 @@ func (m *Manager) propagate(name string, changed []secret.Level, before, after [
 	}
 	if len(updated) > 0 {
 		sort.Strings(updated)
-		m.UI.Printf("Updated the running %s:\n  %s\n", pluralWord(len(updated), "proxy", "proxies"), strings.Join(updated, "\n  "))
+		m.UI.Done("Updated the running %s", pluralWord(len(updated), "proxy", "proxies"))
+		m.UI.Items(updated...)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return fmt.Errorf("not every running proxy could be updated; crannog apply in their repositories gives them their secrets: %w", err)

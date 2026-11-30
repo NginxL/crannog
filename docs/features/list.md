@@ -21,7 +21,9 @@ Repairs the repository's crannogs first, then prints a table to stdout,
 sorted by start branch. Status is the runtime's state (`running`,
 `stopped`, …), `incomplete` for the remains of an interrupted build, or
 `containers missing`, which the next [checkout](checkout.md) or
-[apply](apply.md) recreates. Sessions are counted on the host from
+[apply](apply.md) recreates; `● running`, `○ stopped`, `▲` anything else
+([ADR 0034](../decisions/0034-cli-output.md)). No sessions show as `–`.
+Sessions are counted on the host from
 `sessions/<uuid>.yml` files that a running session holds locked. Only
 directories named like a branch slug count as crannogs. Without crannogs it
 says so on stderr. `SSH HOST` is the crannog's runtime name, the `Host`

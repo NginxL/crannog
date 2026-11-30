@@ -15,6 +15,10 @@ type Fake struct {
 	Answer   bool
 	Choice   string
 	Asked    []string
+	// Waited are the titles of Wait; WaitErr is its error instead of the
+	// action's.
+	Waited  []string
+	WaitErr error
 }
 
 func (f *Fake) Interactive() bool { return f.Terminal }
@@ -25,6 +29,10 @@ func (f *Fake) Ask(q string) (bool, error) {
 }
 
 func (f *Fake) Wait(title string, action func(context.Context) error) error {
+	f.Waited = append(f.Waited, title)
+	if f.WaitErr != nil {
+		return f.WaitErr
+	}
 	return action(context.Background())
 }
 

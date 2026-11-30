@@ -1,13 +1,13 @@
 package cmd
 
 import (
-	"fmt"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
 
 	"github.com/hettiger/crannog/internal/crannog"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 var secretListCmd = &cobra.Command{
@@ -43,23 +43,23 @@ crannogs, also those that no longer exist.`,
 			return err
 		}
 		if len(uses) == 0 {
-			fmt.Fprintln(cmd.ErrOrStderr(), "No secrets apply here. Set one with crannog secret set.")
+			messages(cmd).Info("No secrets apply here. Set one with %s", ui.Command("crannog secret set"))
 		} else {
-			t := newTable("NAME", "USED", "ALSO SET")
+			t := ui.NewTable("NAME", "USED", "ALSO SET")
 			for _, u := range uses {
 				also := make([]string, 0, len(u.Also))
 				for _, k := range u.Also {
 					also = append(also, k.String())
 				}
-				t.Row(u.Name, u.Used.String(), strings.Join(also, ", "))
+				t.Row(ui.Bold(u.Name), u.Used.String(), ui.Dim(strings.Join(also, ", ")))
 			}
 			if _, err := lipgloss.Fprintln(cmd.OutOrStdout(), t); err != nil {
 				return err
 			}
 		}
 		if len(orphaned) > 0 {
-			fmt.Fprintf(cmd.ErrOrStderr(), "Also kept for repositories or crannogs that no longer exist: %s; crannog secret list <name> shows where.\n",
-				strings.Join(orphaned, ", "))
+			messages(cmd).Info("Also kept for repositories or crannogs that no longer exist: %s; %s shows where",
+				strings.Join(orphaned, ", "), ui.Command("crannog secret list <name>"))
 		}
 		return nil
 	},
@@ -70,7 +70,7 @@ func listSecretPlaces(cmd *cobra.Command, m *crannog.Manager, name string) error
 	if err != nil {
 		return err
 	}
-	t := newTable("WHERE", "LEVEL")
+	t := ui.NewTable("WHERE", "LEVEL")
 	for _, p := range places {
 		level := p.Kind.String()
 		if p.Missing {

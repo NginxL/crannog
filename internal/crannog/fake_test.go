@@ -287,6 +287,9 @@ type fakePrompter struct {
 	terminal bool
 	answer   bool
 	asked    []string
+	// interrupt simulates Ctrl-C during every step whose action does not
+	// stop: the action finishes, Wait returns ui.ErrInterrupted.
+	interrupt bool
 }
 
 func (p *fakePrompter) Interactive() bool { return p.terminal }
@@ -296,7 +299,11 @@ func (p *fakePrompter) Ask(q string) (bool, error) {
 }
 func (p *fakePrompter) Pick(string, []string) (string, error) { return "", nil }
 func (p *fakePrompter) Wait(_ string, action func(context.Context) error) error {
-	return action(context.Background())
+	err := action(context.Background())
+	if err == nil && p.interrupt {
+		return ui.ErrInterrupted
+	}
+	return err
 }
 
 // fakeSSH simulates ssh on the host.

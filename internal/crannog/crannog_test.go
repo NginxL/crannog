@@ -225,7 +225,7 @@ func TestApplyUpToDate(t *testing.T) {
 	f := newFixture(t)
 	f.existing("main", defaultSetup(t))
 	require.NoError(t, f.m.Apply(""))
-	assert.Contains(t, f.out.String(), "Using .crannog/ from preset default")
+	assert.Contains(t, f.out.String(), "main · .crannog/ from preset default")
 	assert.Contains(t, f.out.String(), "is up to date")
 	assert.Empty(t, f.rt.calls)
 }
@@ -282,7 +282,7 @@ func TestApplyRebuildsAndLeavesTheCrannogStopped(t *testing.T) {
 	assert.ErrorContains(t, f.m.Apply(""), "pass --yes")
 	f.m.UI.Yes = true
 	require.NoError(t, f.m.Apply(""))
-	assert.Contains(t, f.out.String(), "1 session running in this crannog end when it is rebuilt")
+	assert.Contains(t, f.out.String(), "1 session running in this crannog ends when it is rebuilt")
 	assert.Contains(t, f.out.String(), "Waiting for 1 session in the crannog of main to end")
 
 	assert.Equal(t, []string{
@@ -372,7 +372,7 @@ func TestCheckoutRecreatesMissingObjects(t *testing.T) {
 			require.GreaterOrEqual(t, len(calls), len(want))
 			assert.Equal(t, want, calls[:len(want)])
 			assert.Equal(t, []string{"start " + tg.names.Proxy, "start " + tg.names.Container}, calls[len(want):])
-			assert.Contains(t, f.out.String(), "The crannog of main lacks the following resources")
+			assert.Contains(t, f.out.String(), "! The crannog lacks the following resources")
 			assert.Equal(t, tc.state, strings.Contains(f.out.String(), "Agents start without the state"))
 			assert.True(t, f.rt.volumes[tg.names.WorkVolume])
 			assert.Empty(t, f.rt.callsWith("volume delete"))
@@ -432,7 +432,7 @@ func TestSelfRepair(t *testing.T) {
 	testgit.Git(t, f.dir, "remote", "add", "crannog-mine", "git@example.com:x")
 	testgit.Git(t, f.dir, "remote", "add", "crannog-orphan-12345678", "crannog::orphan-12345678")
 
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[idle.names.Container].State)
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[idle.names.Proxy].State)
@@ -448,7 +448,7 @@ func TestSelfRepairSkipsLockedCrannogs(t *testing.T) {
 	lock, err := tg.dir.tryLock()
 	require.NoError(t, err)
 	defer lock.Unlock()
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 	assert.Equal(t, runtime.StateRunning, f.rt.containers[tg.names.Container].State)
 }
 

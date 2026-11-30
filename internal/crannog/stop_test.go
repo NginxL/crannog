@@ -41,9 +41,10 @@ func TestDetachedCheckoutAndStop(t *testing.T) {
 		"start " + tg.names.Container,
 		"detach " + tg.names.Container + " " + waitCommand,
 	}, withoutExec(f.rt.calls), "started and not stopped")
-	assert.Contains(t, f.out.String(), "The crannog of main runs in the background. Stop it with: crannog stop main")
-	assert.Contains(t, f.out.String(), "Connect over SSH: crannog ssh main, or ssh "+tg.names.Container+
-		" from other tools (needs Include ~/.crannog/ssh/config in ~/.ssh/config)\n")
+	assert.Contains(t, f.out.String(), "● main runs in the background\n"+
+		"  stop     crannog stop main\n"+
+		"  connect  crannog ssh main\n"+
+		"           or ssh "+tg.names.Container+" from other tools (needs Include ~/.crannog/ssh/config in ~/.ssh/config)\n")
 	assert.Equal(t, tg.names.Remote, testgit.Git(t, f.dir, "remote"), "the remote stays while the crannog runs")
 	files := sessionFiles(t, tg)
 	require.Len(t, files, 1)
@@ -60,7 +61,7 @@ func TestDetachedCheckoutAndStop(t *testing.T) {
 	code, err := f.m.Checkout("", []string{"true"})
 	require.NoError(t, err, f.out.String())
 	assert.Equal(t, 0, code)
-	assert.Contains(t, f.out.String(), "1 session is already running in this crannog.")
+	assert.Contains(t, f.out.String(), "! 1 session is already running in this crannog\n")
 	assert.Empty(t, withoutExec(f.rt.calls))
 	n, err := tg.dir.sessions(false)
 	require.NoError(t, err)
@@ -126,7 +127,7 @@ func TestDetachedSessionThatEndsByItself(t *testing.T) {
 	list, err := f.m.List()
 	require.NoError(t, err)
 	assert.Equal(t, []Info{{Branch: "main", Status: runtime.StateStopped, SSHHost: tg.names.Container}}, list)
-	assert.Contains(t, f.out.String(), "The crannog of main runs without a session.")
+	assert.Contains(t, f.out.String(), "The crannog of main runs without a session\n")
 	assert.Empty(t, testgit.Git(t, f.dir, "remote"))
 }
 
@@ -172,7 +173,7 @@ func TestStopOfACrannogWithoutSessions(t *testing.T) {
 	}
 
 	require.NoError(t, f.m.Stop("main"), f.out.String())
-	assert.Equal(t, "The crannog of other runs without a session.\nStopping the crannog of other\nStopping the crannog of main\n", f.out.String(),
+	assert.Equal(t, "The crannog of other runs without a session\n› Stopping the crannog of other\n✓ Stopped the crannog of other\n› Stopping the crannog of main\n✓ Stopped the crannog of main\n", f.out.String(),
 		"self-repair stops the other crannog, stop this one")
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[tg.names.Container].State)
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[other.names.Container].State)

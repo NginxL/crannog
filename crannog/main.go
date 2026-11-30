@@ -11,7 +11,7 @@ import (
 func main() {
 	// Nothing runs before Seatbelt is active (ADR 0030).
 	if err := seatbelt.Enter(); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	cmd.Execute()

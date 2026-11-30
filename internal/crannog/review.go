@@ -91,7 +91,7 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 				return 0, "", err
 			}
 			if built != expanded.Checksum() {
-				m.UI.Printf("The crannog of %s was created with other values than %s gives now, e.g. from your environment; it is rebuilt with them.\n", t.branch, setup.ConfigFile)
+				m.UI.Info("The crannog was created with other values than %s gives now, e.g. from your environment; it is rebuilt with them", setup.ConfigFile)
 				c = changeRebuild
 			}
 		}
@@ -109,9 +109,9 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 	note := ""
 	switch {
 	case sessions > 0 && c == changeRebuild:
-		note = fmt.Sprintf("%s running in this crannog end when it is rebuilt.", plural(sessions, "session", "sessions"))
+		note = fmt.Sprintf("%s running in this crannog %s when it is rebuilt", plural(sessions, "session", "sessions"), pluralWord(sessions, "ends", "end"))
 	case sessions > 0 && checkout:
-		note = fmt.Sprintf("%s already running in this crannog.", plural(sessions, "session is", "sessions are"))
+		note = fmt.Sprintf("%s already running in this crannog", plural(sessions, "session is", "sessions are"))
 	}
 
 	switch decide(c, approved, src.preset, sessions, checkout) {
@@ -124,10 +124,10 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 			return 0, "", err
 		}
 		if vars := src.config.HostVariables(); len(vars) > 0 {
-			m.UI.Printf("This setup reads these variables from your environment: %s\n", strings.Join(vars, ", "))
+			m.UI.Info("This setup reads these variables from your environment: %s", strings.Join(vars, ", "))
 		}
 		if note != "" {
-			m.UI.Printf("%s\n", note)
+			m.UI.Warn("%s", note)
 		}
 		if err := m.UI.AskSetupApproval(fmt.Sprintf("Approve this setup for the crannog of %s?", t.branch)); err != nil {
 			return 0, "", err
@@ -144,15 +144,17 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 		if err := m.showDiff(current, src.setup); err != nil {
 			return 0, "", err
 		}
-		m.UI.Printf("%s\n", note)
+		if note != "" {
+			m.UI.Warn("%s", note)
+		}
 		if err := m.UI.AskConfirmation(fmt.Sprintf("Rebuild the crannog of %s?", t.branch)); err != nil {
 			return 0, "", err
 		}
 
 	case askSecondSession:
 		if !m.UI.Yes && !m.UI.Interactive() {
-			m.UI.Printf("Warning: %s\n", note)
-		} else if err := m.UI.AskConfirmation(note + " Start another one?"); err != nil {
+			m.UI.Warn("%s", note)
+		} else if err := m.UI.AskConfirmation(note + ". Start another one?"); err != nil {
 			return 0, "", err
 		}
 	}

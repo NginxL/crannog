@@ -9,7 +9,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0001](0001-go-and-cobra.md) Go and Cobra | Go and Cobra for the CLI |
+| [0001](0001-go-and-cobra.md) Go and Cobra | Go and Cobra for the CLI, run through fang for styled help and errors |
 | [0002](0002-mit-license.md) MIT license | License, no per-file headers |
 | [0003](0003-english-only.md) English-only | Everything in the repository is English |
 | [0004](0004-knowledge-base.md) Knowledge base | `docs/` as knowledge base; what ADRs hold; revised in place until the first release |
@@ -69,7 +69,8 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `-z`, `-c`), interaction and `--yes`, argument completion |
+| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `-z`, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
+| [0034](0034-cli-output.md) CLI output | Messages through building blocks in `internal/ui`, fang's colors, steps with huh's spinner (`Creating` → `✓ Created`), build output visible, Ctrl-C during a step, symbols without a terminal |
 
 ## Agents
 

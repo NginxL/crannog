@@ -50,7 +50,7 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 		"stop " + tg.names.Container + " " + tg.names.Proxy,
 	}, withoutExec(f.rt.calls), "built, started, stopped after the session")
 	out := f.out.String()
-	assert.Contains(t, out, "Using .crannog/ from preset default")
+	assert.Contains(t, out, "main · .crannog/ from preset default")
 	assert.Contains(t, out, "Transferring the repository")
 	assert.Contains(t, out, "Stopping the crannog of main")
 
@@ -147,7 +147,7 @@ func TestCheckoutUsesTheCurrentHostValues(t *testing.T) {
 	f.hostEnv["MY_TOKEN"] = "new"
 	_, err = f.m.Checkout("", []string{"true"})
 	require.NoError(t, err, f.out.String())
-	assert.Contains(t, f.out.String(), "The crannog of main was created with other values")
+	assert.Contains(t, f.out.String(), "The crannog was created with other values")
 	assert.Equal(t, append([]string{
 		"delete " + tg.names.Container + " " + tg.names.Proxy,
 		"create " + tg.names.Proxy + " " + f.rt.specs[tg.names.Proxy].Image,
@@ -261,7 +261,7 @@ func TestCheckoutRemovesAFailedBuild(t *testing.T) {
 
 	_, err := f.m.Checkout("", []string{"true"})
 	require.ErrorContains(t, err, "initial transfer of the repository")
-	assert.Contains(t, f.out.String(), "Building the crannog failed, removing what was created.")
+	assert.Contains(t, f.out.String(), "! Building the crannog failed; removing what was created")
 	var deletes []string
 	for _, c := range f.rt.calls {
 		if strings.Contains(c, "delete") {
@@ -307,7 +307,7 @@ func TestCheckoutRefusesExistingResources(t *testing.T) {
 		"  container "+tg.names.Container+"\n"+
 		"  network "+tg.names.Network+"\n"+
 		"  volume "+tg.names.WorkVolume+"\n"+
-		"Remove them, then run crannog checkout again.")
+		"Remove them, then run crannog checkout again")
 	assert.Empty(t, f.rt.calls, "nothing built, stopped or deleted")
 	assert.Empty(t, f.prompt.asked, "refused before the approval")
 	exists, err := tg.dir.exists()
@@ -374,7 +374,7 @@ func TestCheckoutAfterABuildThatFailedEarly(t *testing.T) {
 
 	_, err := f.m.Checkout("", []string{"true"})
 	require.ErrorContains(t, err, "build failed")
-	assert.NotContains(t, f.out.String(), "Warning")
+	assert.Equal(t, 1, strings.Count(f.out.String(), "! "), "only that the build failed, no failed cleanup: %s", f.out.String())
 	assert.Equal(t, []string{"build " + defaultSetup(t).ImageName()}, f.rt.calls)
 	exists, err := tg.dir.exists()
 	require.NoError(t, err)
@@ -464,7 +464,7 @@ func TestDeclinedDestroyWithARunningSession(t *testing.T) {
 	f.prompt.terminal = true
 
 	require.ErrorIs(t, f.m.Destroy("main"), ui.ErrDeclined)
-	assert.Contains(t, f.out.String(), "1 session running in this crannog end.")
+	assert.Contains(t, f.out.String(), "! 1 session running in this crannog ends\n")
 	assert.Empty(t, withoutExec(f.rt.calls), "nothing stopped or deleted")
 }
 

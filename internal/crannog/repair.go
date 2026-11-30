@@ -7,16 +7,23 @@ import (
 	"github.com/hettiger/crannog/internal/naming"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/session"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // SelfRepair stops the repository's running crannogs that have no session
 // and removes crannog remotes whose crannog is not running (ADR 0019).
 // Crannogs whose lock is held are skipped. Problems are printed as
-// warnings.
-func (m *Manager) SelfRepair() {
-	if err := m.selfRepair(); err != nil {
-		m.UI.Printf("Warning: self-repair: %v\n", err)
+// warnings; Ctrl-C during a stop ends self-repair and is returned, so
+// that the command ends too (ADR 0034).
+func (m *Manager) SelfRepair() error {
+	err := m.selfRepair()
+	if errors.Is(err, ui.ErrInterrupted) {
+		return ui.ErrInterrupted
 	}
+	if err != nil {
+		m.UI.Warn("Self-repair: %v", err)
+	}
+	return nil
 }
 
 func (m *Manager) selfRepair() error {
@@ -69,8 +76,12 @@ func (m *Manager) selfRepair() error {
 			errs = append(errs, err)
 			continue
 		}
-		errs = append(errs, m.repairOne(n, d, running, remotes[s]))
+		err = m.repairOne(n, d, running, remotes[s])
 		lock.Unlock()
+		if errors.Is(err, ui.ErrInterrupted) {
+			return err
+		}
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }
@@ -84,7 +95,7 @@ func (m *Manager) repairOne(n naming.Names, d HostDir, running map[string]bool, 
 	if sessions == 0 && (running[n.Container] || running[n.Proxy]) {
 		branch, _ := d.Branch()
 		t := &target{branch: branch, repoID: m.Repo.ID, names: n, dir: d}
-		m.UI.Printf("The crannog of %s runs without a session.\n", branch)
+		m.UI.Info("The crannog of %s runs without a session", ui.Branch(branch))
 		return m.stop(t)
 	}
 	if hasRemote && !running[n.Container] {

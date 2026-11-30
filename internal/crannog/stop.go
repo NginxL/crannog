@@ -6,6 +6,7 @@ import (
 	"io/fs"
 
 	"github.com/hettiger/crannog/internal/session"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // Stop ends the sessions in the crannog of a start branch, detached ones
@@ -27,7 +28,9 @@ func (m *Manager) Stop(branchArg string) error {
 		return err
 	}
 	defer lock.Unlock()
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return err
+	}
 
 	st, err := m.status(t.names)
 	if err != nil {
@@ -38,7 +41,7 @@ func (m *Manager) Stop(branchArg string) error {
 			return err
 		}
 	} else if !st.proxyRunning() {
-		m.UI.Printf("The crannog of %s is not running\n", t.branch)
+		m.UI.Info("The crannog of %s is not running", ui.Branch(t.branch))
 	}
 	return m.stop(t)
 }

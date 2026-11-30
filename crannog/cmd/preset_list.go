@@ -6,12 +6,14 @@ import (
 
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/preset"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 var presetListCmd = &cobra.Command{
-	Use:   "list",
-	Short: "List all presets, bundled and user",
-	Args:  cobra.NoArgs,
+	Use:               "list",
+	Short:             "List all presets, bundled and user",
+	Args:              cobra.NoArgs,
+	ValidArgsFunction: cobra.NoFileCompletions,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		h, err := home.OpenCrannogHome()
 		if err != nil {
@@ -21,9 +23,9 @@ var presetListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		t := newTable("NAME", "SOURCE", "PATH")
+		t := ui.NewTable("NAME", "SOURCE", "PATH")
 		for _, p := range list {
-			t.Row(p.Name, p.Source(), p.Dir)
+			t.Row(ui.Bold(p.Name), p.Source(), ui.Dim(p.Dir))
 		}
 		_, err = lipgloss.Fprintln(cmd.OutOrStdout(), t)
 		return err

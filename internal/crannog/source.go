@@ -72,9 +72,9 @@ func (m *Manager) readSource(branch string) (*source, error) {
 		}
 	}
 
-	m.UI.Printf("Using %s/ %s\n", setup.Dir, src.desc)
+	m.UI.Header(branch, setup.Dir+"/ "+src.desc)
 	if changed && current != branch {
-		m.UI.Printf("Note: the uncommitted changes to %s/ in this worktree are not used; %s is not checked out here.\n", setup.Dir, branch)
+		m.UI.Warn("The uncommitted changes to %s/ in this worktree are not used; %s is not checked out here", setup.Dir, branch)
 	}
 
 	if err := src.setup.Validate(); err != nil {

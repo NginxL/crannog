@@ -53,15 +53,15 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
    without one trailing newline (`\n` or `\r\n`). Empty or larger than
    1.5 KiB (1536 bytes) is an error: the value goes as hex on one command
    line of `security -i`, which reads at most 4 KiB.
-4. Stores it and prints `<name> is set globally.`, `… for <repository>.`
-   or `… for the crannog of <branch>.`, then where more specific levels
+4. Stores it and prints `<name> is set globally`, `… for <repository>`
+   or `… for the crannog of <branch>`, then where more specific levels
    override it:
 
    ```
-   github-token is set globally.
-   Overridden in:
-     ~/code/acme/shop (repository)
-     ~/code/acme/api, feature/x (crannog)
+   ✓ github-token is set globally
+   ! Overridden in
+       ~/code/acme/shop (repository)
+       ~/code/acme/api, feature/x (crannog)
    ```
 
 5. Updates the running proxies, in all repositories, whose crannog uses
@@ -71,9 +71,9 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
 ### forget
 
 Deletes the name from the levels given, and says from which:
-`github-token is forgotten for ~/code/acme/shop.` If a less specific level
-takes over, it says so: `The crannogs of ~/code/acme/shop now use the
-global github-token.` Then it updates the running proxies like `set`. A
+`✓ github-token is forgotten for ~/code/acme/shop`. If a less specific
+level takes over, it says so: `The crannogs of ~/code/acme/shop now use
+the global github-token`. Then it updates the running proxies like `set`. A
 name set on none of the levels is an error. A level that cannot be
 deleted is an error after the others are forgotten and their proxies
 updated. Outside a repository, a branch is an error. Other repositories and

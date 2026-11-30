@@ -11,6 +11,7 @@ import (
 	"github.com/hettiger/crannog/internal/preset"
 	"github.com/hettiger/crannog/internal/repository"
 	"github.com/hettiger/crannog/internal/setup"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 var presetPublishYes bool
@@ -74,7 +75,7 @@ one. It asks before replacing an existing .crannog/.`,
 		if err := preset.Publish(s, repo.Dir); err != nil {
 			return err
 		}
-		u.Printf("Wrote preset %s to %s\n", name, target)
+		u.Done("Wrote preset %s to %s", ui.Bold(name), ui.Dim(target))
 		return nil
 	},
 }

@@ -28,7 +28,9 @@ const (
 
 // List returns the repository's crannogs, sorted by start branch.
 func (m *Manager) List() ([]Info, error) {
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return nil, err
+	}
 	containers, err := m.list(naming.Prefix(m.Repo.ID8()))
 	if err != nil {
 		return nil, err

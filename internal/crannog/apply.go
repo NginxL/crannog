@@ -16,7 +16,9 @@ func (m *Manager) Apply(branchArg string) error {
 	if err != nil {
 		return err
 	}
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return err
+	}
 
 	hash, err := t.dir.Hash()
 	if err != nil {
@@ -60,7 +62,7 @@ func (m *Manager) Apply(branchArg string) error {
 	}
 	switch c {
 	case changeNone:
-		m.UI.Printf("The crannog of %s is up to date.\n", branch)
+		m.UI.Done("The crannog is up to date")
 	case changeReload:
 		if err := m.reload(t, next); err != nil {
 			return err
