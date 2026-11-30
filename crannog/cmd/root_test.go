@@ -15,8 +15,10 @@ import (
 )
 
 // --version prints crannog's version; help, completion and man work but
-// are not in the command list, and version is no command. fang adds man
-// on every run, so the test runs it once.
+// are not in the command list, and version is no command. Each call of
+// fang.Execute adds a man command to rootCmd, which all tests share; a
+// second call would add a second one. So this test calls executeWithFang
+// once and checks everything after that call.
 func TestExecuteWithFang(t *testing.T) {
 	var out bytes.Buffer
 	resetFlags()

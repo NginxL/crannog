@@ -27,9 +27,10 @@ dated next to the help and errors styled by fang
   Compose and gh do. In a terminal huh's spinner shows it, the one
   spinner crannog uses, once the step runs longer than a moment (a quick
   step shows only its `✓` line); messages printed meanwhile follow the
-  step's line. Building an image and pulling the proxy image show the output of
-  `container` instead: `› Building image …`, its output, `✓ Built image
-  …`. Without a terminal every step prints `›` before and `✓` after.
+  step's line. Building an image and pulling the proxy image show the
+  output of `container` instead: `› Building image …`, its output,
+  `✓ Built image …`. Without a terminal every step prints `›` before and
+  `✓` after.
 - **Ctrl-C during a step:** the spinner reads the keyboard, so Ctrl-C
   cancels the step's context; a step that does not read it finishes
   first, and crannog says so. Then the command ends as on an error, with

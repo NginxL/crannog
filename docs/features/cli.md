@@ -32,7 +32,8 @@ crannog help [command]      # the same as --help
   pseudo-version such as `v0.0.0-20261108120000-738f3ce1a2b3`), and `dev`
   for a plain `go build`.
 - **Messages** go to stderr, in fang's colors; without a terminal without
-  colors, with the same symbols. Long ones wrap at the terminal's width.
+  colors, with the same symbols. Long ones wrap at the terminal's width,
+  at spaces only.
 
   ```
   main · .crannog/ from preset default      header: branch, setup source
@@ -47,10 +48,11 @@ crannog help [command]      # the same as --help
   ```
 
   In a terminal a step that takes more than a moment shows a spinner with
-  its text while it runs. Ctrl-C ends it: a step that cannot stop at once finishes first (`! Stopping
-  after this step; press Ctrl-C again to quit now`), then the command ends
-  as on an error, cleans up and prints `Aborted.`. A second Ctrl-C ends
-  crannog at once.
+  its text while it runs. Ctrl-C ends it: a step that cannot stop at once
+  finishes first (`! Stopping after this step; press Ctrl-C again to quit
+  now`), then the command ends as on an error, cleans up and prints
+  `Aborted.`. A second Ctrl-C ends crannog at once. Spinners and questions
+  need crannog in the terminal's foreground.
 - **Errors** go to stderr, and crannog exits with 1. In a terminal, fang
   shows an `ERROR` badge above the message, whose first word it
   capitalizes if it is a plain word (not a branch, path or key) and which
