@@ -11,7 +11,8 @@ should depend on few, well maintained libraries.
 
 ## Decision
 
-Direct dependencies besides Cobra ([ADR 0001](0001-go-and-cobra.md)):
+Direct dependencies besides Cobra and its `github.com/spf13/pflag`
+(BSD-3-Clause; tests reset flags through it) ([ADR 0001](0001-go-and-cobra.md)):
 
 | Module | Used for | License |
 | ------ | -------- | ------- |

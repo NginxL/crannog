@@ -15,7 +15,8 @@ var listCmd = &cobra.Command{
 	Short: "List the repository's crannogs",
 	Long: `Lists the crannogs of the current repository: start branch, status,
 running sessions and the host name to reach the crannog with SSH.`,
-	Args: cobra.NoArgs,
+	Args:              cobra.NoArgs,
+	ValidArgsFunction: cobra.NoFileCompletions,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		m, err := crannog.New(newUI(false))
 		if err != nil {

@@ -49,3 +49,11 @@ func TestPrintError(t *testing.T) {
 	printError(&out, fang.Styles{}, fmt.Errorf("ending the sessions: %w", ui.ErrInterrupted))
 	assert.Equal(t, "cannot check out x\nAborted.\nAborted.\n", out.String())
 }
+
+// fang capitalizes the first word of an error only if it is a plain word.
+func TestCapitalize(t *testing.T) {
+	assert.Equal(t, "Cannot check out x", capitalize("cannot check out x"))
+	assert.Equal(t, `"nosuch" is not a local branch`, capitalize(`"nosuch" is not a local branch`))
+	assert.Equal(t, "session.command is required", capitalize("session.command is required"))
+	assert.Equal(t, "crannog-1 stopped", capitalize("crannog-1 stopped"))
+}

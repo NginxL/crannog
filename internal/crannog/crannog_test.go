@@ -282,7 +282,7 @@ func TestApplyRebuildsAndLeavesTheCrannogStopped(t *testing.T) {
 	assert.ErrorContains(t, f.m.Apply(""), "pass --yes")
 	f.m.UI.Yes = true
 	require.NoError(t, f.m.Apply(""))
-	assert.Contains(t, f.out.String(), "1 session running in this crannog end when it is rebuilt")
+	assert.Contains(t, f.out.String(), "1 session running in this crannog ends when it is rebuilt")
 	assert.Contains(t, f.out.String(), "Waiting for 1 session in the crannog of main to end")
 
 	assert.Equal(t, []string{
@@ -432,7 +432,7 @@ func TestSelfRepair(t *testing.T) {
 	testgit.Git(t, f.dir, "remote", "add", "crannog-mine", "git@example.com:x")
 	testgit.Git(t, f.dir, "remote", "add", "crannog-orphan-12345678", "crannog::orphan-12345678")
 
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[idle.names.Container].State)
 	assert.Equal(t, runtime.StateStopped, f.rt.containers[idle.names.Proxy].State)
@@ -448,7 +448,7 @@ func TestSelfRepairSkipsLockedCrannogs(t *testing.T) {
 	lock, err := tg.dir.tryLock()
 	require.NoError(t, err)
 	defer lock.Unlock()
-	f.m.SelfRepair()
+	require.NoError(t, f.m.SelfRepair())
 	assert.Equal(t, runtime.StateRunning, f.rt.containers[tg.names.Container].State)
 }
 

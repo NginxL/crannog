@@ -76,8 +76,9 @@ has() { pat="$1"; shift; "$@" 2>&1 | grep -q -- "$pat"; }
 repo_id() { printf '%s' "$(g rev-parse --path-format=absolute --git-common-dir)" | shasum -a 256 | cut -c1-64; }
 remotes() { g remote | grep '^crannog-' || true; }
 
-# status_of <branch>: status and sessions from crannog list.
-status_of() { cn list 2>/dev/null | awk -v b="$1" '$1 == b { print $2, $3 }'; }
+# status_of <branch>: status and sessions from crannog list, whose rows
+# are "<branch> <symbol> <status> <sessions or –> <ssh host>".
+status_of() { cn list 2>/dev/null | awk -v b="$1" '$1 == b { print $3, ($4 == "–" ? 0 : $4) }'; }
 has_sessions() { [ "$(status_of "$1" | awk '{ print $2 }')" -ge 1 ]; }
 is_stopped() { [ "$(status_of "$1")" = 'stopped 0' ]; }
 has_remote() { g remote | grep -Fxq -- "$1"; }
@@ -151,7 +152,7 @@ rc=${PIPESTATUS[0]}
 info "first checkout took ${SECONDS}s"
 check "exit code of the session passed through (7, got $rc)" ok [ "$rc" = 7 ]
 check "session output" ok grep -q hello-from-crannog "$WORK/first.log"
-check "source printed: preset default" ok grep -q 'Using .crannog/ from preset default' "$WORK/first.log"
+check "source printed: preset default" ok grep -q 'main · .crannog/ from preset default' "$WORK/first.log"
 check "no approval needed for the preset" fail grep -qi approv "$WORK/first.log"
 check "crannog stopped after the session" ok [ "$(status_of main)" = "stopped 0" ]
 check "no crannog remote while stopped" ok [ -z "$(remotes)" ]
@@ -261,7 +262,7 @@ check "next crannog call stops the crannog without sessions" ok wait_until is_st
 # --- 6. SSH causeway ----------------------------------------------------------
 
 say "6. SSH causeway"
-SSH_HOST="$(cn list 2>/dev/null | awk '$1 == "main" { print $4 }')"
+SSH_HOST="$(cn list 2>/dev/null | awk '$1 == "main" { print $5 }')"
 info "SSH host: $SSH_HOST"
 # The user's side: an include of crannog's config, and a Host * that would
 # forward the agent if the crannog's Host block did not forbid it.
@@ -367,7 +368,7 @@ check "git causeway works after the rebuild" ok in_main 'git log --oneline -1 | 
 g add .crannog; g commit -qm "Add crannog setup"
 check "committed setup: same content, no question" ok has 'up to date' cn apply
 g switch -q feature/smoke
-check "setup of a branch that is not checked out is read from its commit" ok has 'Using .crannog/ from main (commit' cn apply main
+check "setup of a branch that is not checked out is read from its commit" ok has 'main · .crannog/ from main (commit' cn apply main
 g switch -q main
 
 # --- 8. Second crannog, list --------------------------------------------------

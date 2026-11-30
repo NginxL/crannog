@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -87,4 +88,31 @@ func TestStatus(t *testing.T) {
 	u := &UI{Out: &out}
 	u.Info("%s %s %s", Status("running"), Status("stopped"), Status("containers missing"))
 	assert.Equal(t, "● running ○ stopped ▲ containers missing\n", out.String())
+}
+
+// wrap breaks at spaces only, so that a name with hyphens stays whole,
+// and keeps a word longer than the width.
+func TestWrapKeepsWords(t *testing.T) {
+	assert.Equal(t, "Pulling\ndocker.io/ironsh/iron-proxy:0.61.0\nnow", wrap("Pulling docker.io/ironsh/iron-proxy:0.61.0 now", 25))
+	assert.Equal(t, "a b c", wrap("a b c", 0), "no terminal")
+}
+
+// Text after a part styled on its own keeps the message's style.
+func TestRestyle(t *testing.T) {
+	warn := fg(colors().warn)
+	s := restyle(warn, "lost in "+Bold("main")+" now")
+	prefix := strings.TrimSuffix(warn.Render("x"), "x\x1b[m")
+	assert.Contains(t, s, "\x1b[m"+prefix+" now")
+}
+
+// A table has its columns two spaces apart and no spaces at the end of a
+// line.
+func TestTable(t *testing.T) {
+	tb := NewTable("BRANCH", "STATUS", "SSH HOST")
+	tb.Row("main", "running", "crannog-1")
+	tb.Row("feature/x", "stopped", "")
+	var out bytes.Buffer
+	u := &UI{Out: &out}
+	u.Info("%s", tb)
+	assert.Equal(t, "BRANCH     STATUS   SSH HOST\nmain       running  crannog-1\nfeature/x  stopped\n", out.String())
 }

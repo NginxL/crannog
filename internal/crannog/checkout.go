@@ -53,7 +53,9 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 	if err != nil {
 		return 0, err
 	}
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return 0, err
+	}
 
 	src, err := m.readSource(branch)
 	if err != nil {
@@ -87,7 +89,8 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 		// Without a host directory there is no crannog to stop: a first
 		// checkout that did not build removed it.
 		if exists, eerr := t.dir.exists(); eerr != nil || exists {
-			if serr := m.stopIdle(t); serr != nil {
+			// Ctrl-C during the stop lets it finish: nothing to warn about.
+			if serr := m.stopIdle(t); serr != nil && !errors.Is(serr, ui.ErrInterrupted) {
 				m.UI.Warn("%v", serr)
 			}
 		}
@@ -117,7 +120,8 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 
 	sess.Unlock()
 	_ = t.dir.removeSession(name)
-	if err := m.endSession(t); err != nil {
+	// Ctrl-C during the stop lets it finish: nothing to warn about.
+	if err := m.endSession(t); err != nil && !errors.Is(err, ui.ErrInterrupted) {
 		m.UI.Warn("%v", err)
 	}
 	return code, runErr

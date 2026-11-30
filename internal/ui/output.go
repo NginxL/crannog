@@ -12,7 +12,6 @@ import (
 
 	"charm.land/fang/v2"
 	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/charmbracelet/colorprofile"
 	"golang.org/x/term"
 )
@@ -39,12 +38,14 @@ func newPalette(dark bool) palette {
 	}
 }
 
-// colors is the palette for the terminal's background. Without a
-// terminal to ask, crannog assumes a dark one; its colors are then
-// dropped anyway.
+// colors is the palette for the terminal's background. crannog asks the
+// terminal only when it may use it (Terminal.Interactive) and stderr goes
+// there too: otherwise a pager reading the terminal, or the stopped job in
+// the background, would get the answer. Without asking, it assumes a dark
+// background, as fang does.
 var colors = sync.OnceValue(func() palette {
 	dark := true
-	if IsTerminal(os.Stdin) && IsTerminal(os.Stderr) {
+	if (Terminal{}).Interactive() && IsTerminal(os.Stderr) {
 		dark = lipgloss.HasDarkBackground(os.Stdin, os.Stderr)
 	}
 	return newPalette(dark)
@@ -91,20 +92,51 @@ func Status(s string) string {
 // None stands for an empty or zero cell of a table.
 func None() string { return Dim("–") }
 
-// NewTable returns a borderless table with dimmed headers.
-func NewTable(headers ...string) *table.Table {
-	return table.New().
-		Border(lipgloss.HiddenBorder()).
-		BorderTop(false).BorderBottom(false).BorderLeft(false).BorderRight(false).
-		BorderHeader(false).
-		Headers(headers...).
-		StyleFunc(func(row, col int) lipgloss.Style {
-			s := lipgloss.NewStyle().PaddingRight(2)
-			if row == table.HeaderRow {
-				return s.Bold(true).Foreground(colors().dim)
+// Table is a table without borders: dimmed headers, columns two spaces
+// apart, no spaces at the end of a line.
+type Table struct {
+	rows [][]string
+}
+
+// NewTable returns a table with the given headers.
+func NewTable(headers ...string) *Table {
+	style := lipgloss.NewStyle().Bold(true).Foreground(colors().dim)
+	h := make([]string, len(headers))
+	for i, s := range headers {
+		h[i] = style.Render(s)
+	}
+	return &Table{rows: [][]string{h}}
+}
+
+// Row adds a row; its cells may be styled.
+func (t *Table) Row(cells ...string) {
+	t.rows = append(t.rows, cells)
+}
+
+// String renders the table.
+func (t *Table) String() string {
+	var widths []int
+	for _, r := range t.rows {
+		for i, c := range r {
+			if i == len(widths) {
+				widths = append(widths, 0)
 			}
-			return s
-		})
+			widths[i] = max(widths[i], lipgloss.Width(c))
+		}
+	}
+	lines := make([]string, len(t.rows))
+	for n, r := range t.rows {
+		var b strings.Builder
+		for i, c := range r {
+			if i == len(r)-1 {
+				b.WriteString(c)
+				break
+			}
+			b.WriteString(c + strings.Repeat(" ", widths[i]-lipgloss.Width(c)+2))
+		}
+		lines[n] = strings.TrimRight(b.String(), " ")
+	}
+	return strings.Join(lines, "\n")
 }
 
 // output is what crannog knows of where its messages go, taken once from
@@ -142,14 +174,51 @@ func (u *UI) line(mark string, style lipgloss.Style, text string) {
 		indent = strings.Repeat(" ", lipgloss.Width(mark)+1)
 		mark += " "
 	}
-	if w := u.output().width - len(indent); w > 20 {
-		text = lipgloss.Wrap(text, w, "")
-	}
-	lines := strings.Split(text, "\n")
+	lines := strings.Split(wrap(text, u.output().width-len(indent)), "\n")
 	for i, l := range lines {
-		lines[i] = style.Render(l)
+		lines[i] = restyle(style, l)
 	}
 	u.print(mark + strings.Join(lines, "\n"+indent) + "\n")
+}
+
+// wrap breaks text at spaces so that its lines fit width. A word longer
+// than that stays whole, so that names and references can be copied in
+// one piece. A width of 20 or less, e.g. 0 without a terminal, leaves the
+// text as it is.
+func wrap(text string, width int) string {
+	if width <= 20 {
+		return text
+	}
+	paras := strings.Split(text, "\n")
+	for p, para := range paras {
+		var lines []string
+		line, started := "", false
+		for _, w := range strings.Split(para, " ") {
+			switch {
+			case !started:
+				line, started = w, true
+			case lipgloss.Width(line)+1+lipgloss.Width(w) > width && strings.TrimSpace(line) != "":
+				lines = append(lines, line)
+				line = w
+			default:
+				line += " " + w
+			}
+		}
+		paras[p] = strings.Join(append(lines, line), "\n")
+	}
+	return strings.Join(paras, "\n")
+}
+
+// restyle renders s in style, also after the parts of s that are styled
+// on their own: their reset would end style too.
+func restyle(style lipgloss.Style, s string) string {
+	r := style.Render("x")
+	i := strings.Index(r, "x")
+	prefix, suffix := r[:i], r[i+1:]
+	if prefix == "" {
+		return s
+	}
+	return prefix + strings.ReplaceAll(s, "\x1b[m", "\x1b[m"+prefix) + suffix
 }
 
 // Info prints a plain message.
@@ -188,7 +257,8 @@ func (u *UI) Commands(rows ...[2]string) {
 	indent := strings.Repeat(" ", 2+width+2)
 	for _, r := range rows {
 		label := r[0] + strings.Repeat(" ", width+2-lipgloss.Width(r[0]))
-		u.print("  " + label + strings.ReplaceAll(r[1], "\n", "\n"+indent) + "\n")
+		cmd := wrap(r[1], u.output().width-len(indent))
+		u.print("  " + label + strings.ReplaceAll(cmd, "\n", "\n"+indent) + "\n")
 	}
 }
 

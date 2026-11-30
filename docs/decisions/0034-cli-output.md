@@ -25,18 +25,28 @@ dated next to the help and errors styled by fang
 - **Steps:** a step's text is progressive while it runs and past when
   done (`Creating the crannog`, then `✓ Created the crannog`), as Docker
   Compose and gh do. In a terminal huh's spinner shows it, the one
-  spinner crannog uses; messages printed meanwhile follow the step's
-  line. Building an image and pulling the proxy image show the output of
+  spinner crannog uses, once the step runs longer than a moment (a quick
+  step shows only its `✓` line); messages printed meanwhile follow the
+  step's line. Building an image and pulling the proxy image show the output of
   `container` instead: `› Building image …`, its output, `✓ Built image
   …`. Without a terminal every step prints `›` before and `✓` after.
 - **Ctrl-C during a step:** the spinner reads the keyboard, so Ctrl-C
   cancels the step's context; a step that does not read it finishes
   first, and crannog says so. Then the command ends as on an error, with
   its cleanup, and prints `Aborted.`. A second Ctrl-C, after the spinner
-  gave the terminal back, ends crannog at once.
+  gave the terminal back, ends crannog at once. A signal that ends the
+  spinner, e.g. SIGTERM, interrupts the step the same way.
+- **Terminal background:** crannog asks the terminal for its background
+  color only when it may use the terminal (in its foreground, stdin and
+  stdout terminals) and stderr goes there; otherwise it assumes a dark
+  one, as fang does, so that a pager or a job in the background is not
+  disturbed.
 - **Header:** where a command names its branch once at the top
   (`checkout`, `apply`), its messages leave out "of <branch>"; where
-  several crannogs are affected, e.g. self-repair, they keep it.
+  several crannogs are affected, e.g. self-repair, they keep it, and so
+  does the stop after a session, which `stop` and self-repair share.
+- **Wrapping:** messages wrap at the terminal's width at spaces only, so
+  that names, paths and image references stay whole for copying.
 
 ## Alternatives
 
@@ -52,7 +62,9 @@ dated next to the help and errors styled by fang
 ## Consequences
 
 - A first Ctrl-C no longer leaves half-created containers: the step
-  finishes and the usual cleanup runs.
+  finishes and the usual cleanup runs. During an image build or pull, and
+  in the first moment of a step, before its spinner shows, Ctrl-C still
+  ends crannog at once; the next `checkout` removes what is left.
 - Keys typed during a step are not shown, as during any wait before.
 - Error messages and messages end without a period
   ([ADR 0001](0001-go-and-cobra.md)).

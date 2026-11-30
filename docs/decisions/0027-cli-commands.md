@@ -97,9 +97,14 @@ the state, it does without a command.
   ([ADR 0033](0033-proxy-secrets.md)): it never repairs,
   never prompts and never queries the runtime; an error offers nothing.
   After the first argument, except the branch of `secret set` and
-  `secret forget`, and after `--` it offers nothing, not even files.
-- **Interaction:** crannog allocates a terminal and asks questions only if
-  stdin and stdout are terminals. Otherwise, a needed approval is an error,
+  `secret forget`, and after `--` it offers nothing, not even files;
+  commands without arguments offer nothing either. The exception is
+  fang's hidden `man` command, which crannog cannot configure: it offers
+  files.
+- **Interaction:** crannog allocates a terminal, asks questions and shows
+  spinners only if stdin and stdout are terminals and it runs in the
+  terminal's foreground (a job in the background would be stopped).
+  Otherwise, a needed approval is an error,
   a confirmation is an error unless `--yes` is given, and the warning about
   a second session is printed without asking. `--yes` answers
   confirmations, never approvals. Commands that take a preset name show a

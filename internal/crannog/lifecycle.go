@@ -75,7 +75,11 @@ func (m *Manager) list(prefix string) ([]runtime.Container, error) {
 func (m *Manager) create(t *target, hash string) (err error) {
 	defer func() {
 		if err != nil {
-			m.UI.Warn("Building the crannog failed; removing what was created")
+			if errors.Is(err, ui.ErrInterrupted) {
+				m.UI.Warn("Removing what was created")
+			} else {
+				m.UI.Warn("Building the crannog failed; removing what was created")
+			}
 			rerr := m.remove(t)
 			if rerr == nil {
 				rerr = t.dir.removeAll()
@@ -385,14 +389,17 @@ func (m *Manager) stop(t *target) error {
 	if st.proxyRunning() {
 		names = append(names, t.names.Proxy)
 	}
-	if len(names) > 0 {
-		if err := m.UI.Step("Stopping the crannog of "+ui.Branch(t.branch), "Stopped the crannog of "+ui.Branch(t.branch), func(context.Context) error {
-			return m.Runtime.Stop(names...)
-		}); err != nil {
+	if len(names) == 0 {
+		return m.removeRemote(t.names)
+	}
+	// The remote goes in the step: Ctrl-C lets the step finish, and a
+	// stopped crannog must not keep it.
+	return m.UI.Step("Stopping the crannog of "+ui.Branch(t.branch), "Stopped the crannog of "+ui.Branch(t.branch), func(context.Context) error {
+		if err := m.Runtime.Stop(names...); err != nil {
 			return err
 		}
-	}
-	return m.removeRemote(t.names)
+		return m.removeRemote(t.names)
+	})
 }
 
 // rebuild replaces the proxy and the crannog with containers from an

@@ -13,11 +13,17 @@ import (
 // SelfRepair stops the repository's running crannogs that have no session
 // and removes crannog remotes whose crannog is not running (ADR 0019).
 // Crannogs whose lock is held are skipped. Problems are printed as
-// warnings.
-func (m *Manager) SelfRepair() {
-	if err := m.selfRepair(); err != nil {
+// warnings; Ctrl-C during a stop ends self-repair and is returned, so
+// that the command ends too (ADR 0034).
+func (m *Manager) SelfRepair() error {
+	err := m.selfRepair()
+	if errors.Is(err, ui.ErrInterrupted) {
+		return ui.ErrInterrupted
+	}
+	if err != nil {
 		m.UI.Warn("Self-repair: %v", err)
 	}
+	return nil
 }
 
 func (m *Manager) selfRepair() error {
@@ -70,8 +76,12 @@ func (m *Manager) selfRepair() error {
 			errs = append(errs, err)
 			continue
 		}
-		errs = append(errs, m.repairOne(n, d, running, remotes[s]))
+		err = m.repairOne(n, d, running, remotes[s])
 		lock.Unlock()
+		if errors.Is(err, ui.ErrInterrupted) {
+			return err
+		}
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }

@@ -109,7 +109,7 @@ func (m *Manager) review(t *target, src *source, current setup.Setup, sessions i
 	note := ""
 	switch {
 	case sessions > 0 && c == changeRebuild:
-		note = fmt.Sprintf("%s running in this crannog end when it is rebuilt", plural(sessions, "session", "sessions"))
+		note = fmt.Sprintf("%s running in this crannog %s when it is rebuilt", plural(sessions, "session", "sessions"), pluralWord(sessions, "ends", "end"))
 	case sessions > 0 && checkout:
 		note = fmt.Sprintf("%s already running in this crannog", plural(sessions, "session is", "sessions are"))
 	}

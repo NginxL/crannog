@@ -28,7 +28,9 @@ func (m *Manager) Stop(branchArg string) error {
 		return err
 	}
 	defer lock.Unlock()
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return err
+	}
 
 	st, err := m.status(t.names)
 	if err != nil {

@@ -95,7 +95,7 @@ install_binaries() {
   for b in $BINARIES; do
     [ -x "$GO_BIN/$b" ] || fail "$GO_BIN/$b is missing after go install"
   done
-  say "Installed crannog $("$GO_BIN/crannog" version 2>/dev/null || true) in $GO_BIN"
+  say "Installed $("$GO_BIN/crannog" --version 2>/dev/null || echo crannog) in $GO_BIN"
 }
 
 install_links() {

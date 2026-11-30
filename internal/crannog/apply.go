@@ -16,7 +16,9 @@ func (m *Manager) Apply(branchArg string) error {
 	if err != nil {
 		return err
 	}
-	m.SelfRepair()
+	if err := m.SelfRepair(); err != nil {
+		return err
+	}
 
 	hash, err := t.dir.Hash()
 	if err != nil {

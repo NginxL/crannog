@@ -374,7 +374,7 @@ func TestCheckoutAfterABuildThatFailedEarly(t *testing.T) {
 
 	_, err := f.m.Checkout("", []string{"true"})
 	require.ErrorContains(t, err, "build failed")
-	assert.NotContains(t, f.out.String(), "Warning")
+	assert.Equal(t, 1, strings.Count(f.out.String(), "! "), "only that the build failed, no failed cleanup: %s", f.out.String())
 	assert.Equal(t, []string{"build " + defaultSetup(t).ImageName()}, f.rt.calls)
 	exists, err := tg.dir.exists()
 	require.NoError(t, err)
@@ -464,7 +464,7 @@ func TestDeclinedDestroyWithARunningSession(t *testing.T) {
 	f.prompt.terminal = true
 
 	require.ErrorIs(t, f.m.Destroy("main"), ui.ErrDeclined)
-	assert.Contains(t, f.out.String(), "! 1 session running in this crannog end\n")
+	assert.Contains(t, f.out.String(), "! 1 session running in this crannog ends\n")
 	assert.Empty(t, withoutExec(f.rt.calls), "nothing stopped or deleted")
 }
 

@@ -40,4 +40,5 @@ colors ([ADR 0034](0034-cli-output.md)).
 - Single static binary, easy distribution.
 - Cobra provides `help` and `completion` commands out of the box.
 - fang appends a period to an error and capitalizes its first word:
-  crannog's error messages end without a period.
+  crannog's error messages end without a period, and crannog lets fang
+  capitalize only a plain word, not a branch, path or key.

@@ -46,16 +46,18 @@ crannog help [command]      # the same as --help
     stop     crannog stop main              commands to copy
   ```
 
-  In a terminal a step shows a spinner with its text while it runs. Ctrl-C
-  ends it: a step that cannot stop at once finishes first (`! Stopping
+  In a terminal a step that takes more than a moment shows a spinner with
+  its text while it runs. Ctrl-C ends it: a step that cannot stop at once finishes first (`! Stopping
   after this step; press Ctrl-C again to quit now`), then the command ends
   as on an error, cleans up and prints `Aborted.`. A second Ctrl-C ends
   crannog at once.
 - **Errors** go to stderr, and crannog exits with 1. In a terminal, fang
   shows an `ERROR` badge above the message, whose first word it
-  capitalizes and which it ends with a period; after a usage error it adds
-  `Try --help for usage.` Without a terminal, only the message. A declined
-  question prints `Aborted.`.
+  capitalizes if it is a plain word (not a branch, path or key) and which
+  it ends with a period; after a usage error it adds `Try --help for
+  usage.` Without a terminal, only the message. A declined
+  question prints `Aborted.`. The one error before fang runs, that
+  Seatbelt cannot be entered, is always only the message.
 - **Completion:** prints a completion script for the shell; what completes
   where is in [ADR 0027](../decisions/0027-cli-commands.md).
 - **Man page:** prints a man page of all commands to stdout, e.g.

@@ -10,9 +10,10 @@ import (
 )
 
 var presetListCmd = &cobra.Command{
-	Use:   "list",
-	Short: "List all presets, bundled and user",
-	Args:  cobra.NoArgs,
+	Use:               "list",
+	Short:             "List all presets, bundled and user",
+	Args:              cobra.NoArgs,
+	ValidArgsFunction: cobra.NoFileCompletions,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		h, err := home.OpenCrannogHome()
 		if err != nil {

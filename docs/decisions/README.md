@@ -16,7 +16,6 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0005](0005-domain-language.md) Domain language | Crannog and causeway as the only metaphors |
 | [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one module, version injection, `install.sh`, `e2e/` |
 | [0007](0007-go-dependencies.md) Go dependencies | Direct dependencies and what uses the standard library |
-| [0034](0034-cli-output.md) CLI output | Messages through building blocks in `internal/ui`, fang's colors, steps with huh's spinner (`Creating` → `✓ Created`), build output visible, Ctrl-C during a step, symbols without a terminal |
 
 ## Sandbox
 
@@ -71,6 +70,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | ADR | Decides |
 | --- | ------- |
 | [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `-z`, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
+| [0034](0034-cli-output.md) CLI output | Messages through building blocks in `internal/ui`, fang's colors, steps with huh's spinner (`Creating` → `✓ Created`), build output visible, Ctrl-C during a step, symbols without a terminal |
 
 ## Agents
 

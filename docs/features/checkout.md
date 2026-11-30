@@ -85,10 +85,10 @@ branches.
    host, its keys in the crannog. If that fails, it warns and goes on.
 7. Registers the session (`sessions/<uuid>.yml`, locked), releases the lock and
    runs the command as `agent` in the agent's login shell in the
-   repository, with a terminal if stdin and stdout are terminals. crannog
-   ignores Ctrl-C (the terminal passes it to the session) and passes
-   SIGTERM and SIGHUP on. A session killed by a signal gives exit code
-   128 + signal.
+   repository, with a terminal if stdin and stdout are terminals and
+   crannog runs in their foreground. crannog ignores Ctrl-C (the terminal
+   passes it to the session) and passes SIGTERM and SIGHUP on. A session
+   killed by a signal gives exit code 128 + signal.
 8. When the session ends: if no other session runs, stops crannog and proxy
    and removes the remote. If the crannog was destroyed while the session
    ran, says so and leaves no host directory behind. Exits with the

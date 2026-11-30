@@ -16,6 +16,8 @@ import (
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/secret"
 	"github.com/hettiger/crannog/internal/testfs"
+	"github.com/hettiger/crannog/internal/testgit"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 const otherRepoID = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
@@ -274,6 +276,30 @@ func TestDestroyForgetsTheCrannogSecrets(t *testing.T) {
 	assert.Equal(t, []string{"a"}, names)
 	_, ok := f.kc.items[keychain.Item{Service: secret.CrannogLevel(f.m.Repo.ID, f.target("main").names.Slug).Service(), Account: "a"}]
 	assert.False(t, ok)
+}
+
+// Ctrl-C during a step lets it finish, and what belongs to it: a stop
+// removes the remote, destroy the secrets and the host directory.
+// Self-repair and destroy end with the interrupt.
+func TestInterruptedStepsFinish(t *testing.T) {
+	f := newFixture(t)
+	idle := f.existing("main", defaultSetup(t))
+	f.rt.containers[idle.names.Proxy].State = runtime.StateRunning
+	f.rt.containers[idle.names.Container].State = runtime.StateRunning
+	require.NoError(t, f.m.addRemote(idle.names))
+	f.set("a", secret.Crannog, "main", "main-a")
+	f.prompt.terminal, f.prompt.interrupt = true, true
+	f.m.UI.Yes = true
+
+	assert.ErrorIs(t, f.m.SelfRepair(), ui.ErrInterrupted)
+	assert.Equal(t, runtime.StateStopped, f.rt.containers[idle.names.Container].State)
+	assert.Empty(t, testgit.Git(t, f.dir, "remote"), "the stopped crannog's remote is gone")
+
+	assert.ErrorIs(t, f.m.Destroy("main"), ui.ErrInterrupted)
+	assert.Empty(t, f.kc.items, "the crannog's secrets went with it")
+	exists, err := idle.dir.exists()
+	require.NoError(t, err)
+	assert.False(t, exists, "host directory removed")
 }
 
 // crannog writes secrets only into a tmpfs.
