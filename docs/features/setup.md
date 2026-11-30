@@ -90,9 +90,8 @@ in the crannog's `agents-dir-mount` file when it creates the containers.
 `CRANNOG_SHARED_DIR` is the repository's
 [shared directory](../glossary.md#shared-directory), for its crannogs to
 share files. The default preset mounts it writable at `/shared`. The
-managed instructions block tells agents in every crannog that `/shared`
-belongs to them, also where a setup mounts the shared directory elsewhere
-or not at all.
+managed instructions block tells agents that `/shared`, if it exists,
+belongs to them.
 
 - crannog creates it when it builds or rebuilds a crannog, and never reads
   or writes in it. Destroy leaves it in place.

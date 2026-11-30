@@ -67,6 +67,11 @@ env:
   PLAYWRIGHT_SKIP_BROWSER_GC: "1"
 
 mounts:
+  # Shared by all crannogs of this repository. The agents' instructions
+  # name /shared.
+  - source: ${CRANNOG_SHARED_DIR}
+    target: /shared
+
   # Leave these three mounts as they are and add your own below: env
   # above uses their targets, the entrypoint reads the CA, and crannog
   # writes its instructions for the agents only where
@@ -80,8 +85,3 @@ mounts:
     target: /home/agent/.crannog/agents
   - source: ${CRANNOG_CACHE_DIR}
     target: /home/agent/.crannog/cache
-
-  # Shared by all crannogs of this repository. The agents' instructions
-  # name /shared.
-  - source: ${CRANNOG_SHARED_DIR}
-    target: /shared

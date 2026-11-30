@@ -49,8 +49,9 @@ replaces it whenever a session starts; edits to it have no lasting effect.
   Only the repository (` + "`/work`" + `), ` + "`/state`" + `, ` + "`/shared`" + ` and the shared agent
   and cache directories survive a rebuild of the crannog; installed packages
   do not.
-- **` + "`/shared`" + ` belongs to you:** a directory shared by all crannogs of this
-  repository, to share files between them. It is not versioned.
+- **If ` + "`/shared`" + ` exists, it belongs to you:** a directory shared by all
+  crannogs of this repository, to share files between them. It is not
+  versioned.
 - **The crannog runs while a session does.** When the last session ends,
   the crannog stops and background processes end with it.
 - **Other agents** may be installed (` + "`claude`, `codex`, `opencode`, `pi`" + `);

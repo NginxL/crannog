@@ -29,8 +29,9 @@ configuration outside the repository
   not at all.
 - **The agents' directory:** the managed instructions block
   ([ADR 0029](0029-managed-instructions-block.md)) tells agents that
-  `/shared` belongs to them, to share files between the crannogs of the
-  repository, and that it is not versioned. What goes there is up to the
+  `/shared`, if it exists, belongs to them, to share files between the
+  crannogs of the repository, and that it is not versioned. The block is
+  the same in every crannog, so it cannot depend on the setup. What goes there is up to the
   agents and the user; crannog gives it no structure.
 
 ## Alternatives
