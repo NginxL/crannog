@@ -225,7 +225,7 @@ func TestApplyUpToDate(t *testing.T) {
 	f := newFixture(t)
 	f.existing("main", defaultSetup(t))
 	require.NoError(t, f.m.Apply(""))
-	assert.Contains(t, f.out.String(), "Using .crannog/ from preset default")
+	assert.Contains(t, f.out.String(), "main · .crannog/ from preset default")
 	assert.Contains(t, f.out.String(), "is up to date")
 	assert.Empty(t, f.rt.calls)
 }
@@ -372,7 +372,7 @@ func TestCheckoutRecreatesMissingObjects(t *testing.T) {
 			require.GreaterOrEqual(t, len(calls), len(want))
 			assert.Equal(t, want, calls[:len(want)])
 			assert.Equal(t, []string{"start " + tg.names.Proxy, "start " + tg.names.Container}, calls[len(want):])
-			assert.Contains(t, f.out.String(), "The crannog of main lacks the following resources")
+			assert.Contains(t, f.out.String(), "! The crannog lacks the following resources")
 			assert.Equal(t, tc.state, strings.Contains(f.out.String(), "Agents start without the state"))
 			assert.True(t, f.rt.volumes[tg.names.WorkVolume])
 			assert.Empty(t, f.rt.callsWith("volume delete"))

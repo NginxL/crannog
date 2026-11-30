@@ -224,7 +224,7 @@ func TestCheckoutWithoutSSH(t *testing.T) {
 	code, err := f.m.Checkout("", []string{"true"})
 	require.NoError(t, err, f.out.String())
 	assert.Equal(t, 0, code)
-	assert.Contains(t, f.out.String(), "Warning: SSH to the crannog of main is not available: writing the SSH keys in the crannog: read-only file system")
+	assert.Contains(t, f.out.String(), "! SSH to the crannog is not available: writing the SSH keys in the crannog: read-only file system")
 }
 
 // checkout writes the files of the SSH causeway; destroy removes those of

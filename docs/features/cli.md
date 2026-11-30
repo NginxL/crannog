@@ -2,12 +2,12 @@
 
 - **Status:** Implemented
 - **Use cases:** –
-- **Decisions:** [0001](../decisions/0001-go-and-cobra.md), [0006](../decisions/0006-repository-layout.md), [0027](../decisions/0027-cli-commands.md)
+- **Decisions:** [0001](../decisions/0001-go-and-cobra.md), [0006](../decisions/0006-repository-layout.md), [0027](../decisions/0027-cli-commands.md), [0034](../decisions/0034-cli-output.md)
 
 ## Summary
 
-What every crannog command shares: help, the version, errors, and the
-hidden commands `help`, `completion` and `man`.
+What every crannog command shares: help, the version, messages, errors,
+and the hidden commands `help`, `completion` and `man`.
 
 ## Usage
 
@@ -31,6 +31,26 @@ crannog help [command]      # the same as --help
   version Go recorded in the binary, which `go install` sets (a tag or a
   pseudo-version such as `v0.0.0-20261108120000-738f3ce1a2b3`), and `dev`
   for a plain `go build`.
+- **Messages** go to stderr, in fang's colors; without a terminal without
+  colors, with the same symbols. Long ones wrap at the terminal's width.
+
+  ```
+  main · .crannog/ from preset default      header: branch, setup source
+
+  › Building image crannog-3f2a91c0         a step with output of its own
+  … output of container build …
+  ✓ Built image crannog-3f2a91c0
+  ✓ Created the crannog                     a step, after the spinner
+  ! git user.email is not set …             a warning
+  ● main runs in the background             what runs now
+    stop     crannog stop main              commands to copy
+  ```
+
+  In a terminal a step shows a spinner with its text while it runs. Ctrl-C
+  ends it: a step that cannot stop at once finishes first (`! Stopping
+  after this step; press Ctrl-C again to quit now`), then the command ends
+  as on an error, cleans up and prints `Aborted.`. A second Ctrl-C ends
+  crannog at once.
 - **Errors** go to stderr, and crannog exits with 1. In a terminal, fang
   shows an `ERROR` badge above the message, whose first word it
   capitalizes and which it ends with a period; after a usage error it adds

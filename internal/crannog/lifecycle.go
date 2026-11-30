@@ -24,6 +24,7 @@ import (
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/setup"
 	"github.com/hettiger/crannog/internal/shell"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // Conventions of the proxy causeway that crannog relies on; the default
@@ -74,13 +75,13 @@ func (m *Manager) list(prefix string) ([]runtime.Container, error) {
 func (m *Manager) create(t *target, hash string) (err error) {
 	defer func() {
 		if err != nil {
-			m.UI.Printf("Building the crannog failed, removing what was created.\n")
+			m.UI.Warn("Building the crannog failed; removing what was created")
 			rerr := m.remove(t)
 			if rerr == nil {
 				rerr = t.dir.removeAll()
 			}
 			if rerr != nil {
-				m.UI.Printf("Warning: %v\n", rerr)
+				m.UI.Warn("%v", rerr)
 			}
 		}
 	}()
@@ -106,32 +107,34 @@ func (m *Manager) create(t *target, hash string) (err error) {
 		return err
 	}
 
-	m.UI.Printf("Creating the crannog\n")
-	if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
-		return err
-	}
-	for _, v := range []string{t.names.WorkVolume, t.names.StateVolume} {
-		if err := m.Runtime.CreateVolume(v); err != nil {
+	if err := m.UI.Step("Creating the crannog", "Created the crannog", func(context.Context) error {
+		if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
 			return err
 		}
-	}
-	if err := m.createContainers(t, approved, cfg); err != nil {
+		for _, v := range []string{t.names.WorkVolume, t.names.StateVolume} {
+			if err := m.Runtime.CreateVolume(v); err != nil {
+				return err
+			}
+		}
+		return m.createContainers(t, approved, cfg)
+	}); err != nil {
 		return err
 	}
 	if err := m.start(t, status{}); err != nil {
 		return err
 	}
 
-	m.UI.Printf("Transferring the repository\n")
-	repo := m.Repo.PathInCrannog()
-	if _, err := m.exec(t.names.Container, runtime.ExecOptions{User: AgentUser},
-		"sh", "-c", `set -e; mkdir -p "$1"; git init -q -b "$2" "$1"; git -C "$1" config receive.denyCurrentBranch updateInstead`,
-		"sh", repo, t.branch); err != nil {
-		return err
-	}
-	// All branches arrive as origin/* and only the start branch as a local
-	// branch, like in a fresh clone (ADR 0015).
-	if err := m.transferRepository(t); err != nil {
+	if err := m.UI.Step("Transferring the repository", "Transferred the repository", func(context.Context) error {
+		repo := m.Repo.PathInCrannog()
+		if _, err := m.exec(t.names.Container, runtime.ExecOptions{User: AgentUser},
+			"sh", "-c", `set -e; mkdir -p "$1"; git init -q -b "$2" "$1"; git -C "$1" config receive.denyCurrentBranch updateInstead`,
+			"sh", repo, t.branch); err != nil {
+			return err
+		}
+		// All branches arrive as origin/* and only the start branch as a
+		// local branch, like in a fresh clone (ADR 0015).
+		return m.transferRepository(t)
+	}); err != nil {
 		return err
 	}
 	return t.dir.WriteHash(hash)
@@ -172,9 +175,10 @@ func (m *Manager) prepareImages(approved setup.Setup, hash string, cfg *config.C
 		return err
 	}
 	if !ok {
-		m.UI.Printf("Building image %s\n", image)
 		ctx := m.CrannogHome.Abs(filepath.Join(home.ApprovedPath(m.Repo.ID), hash, setup.ContainerDir))
-		if err := m.Runtime.Build(image, ctx); err != nil {
+		if err := m.UI.StepWithOutput("Building image "+ui.Dim(image), "Built image "+ui.Dim(image), func() error {
+			return m.Runtime.Build(image, ctx)
+		}); err != nil {
 			return err
 		}
 	}
@@ -183,8 +187,9 @@ func (m *Manager) prepareImages(approved setup.Setup, hash string, cfg *config.C
 		return err
 	}
 	if !ok {
-		m.UI.Printf("Pulling %s\n", cfg.Proxy.Image)
-		return m.Runtime.Pull(cfg.Proxy.Image)
+		return m.UI.StepWithOutput("Pulling "+ui.Dim(cfg.Proxy.Image), "Pulled "+ui.Dim(cfg.Proxy.Image), func() error {
+			return m.Runtime.Pull(cfg.Proxy.Image)
+		})
 	}
 	return nil
 }
@@ -282,9 +287,17 @@ func (m *Manager) start(t *target, st status) error {
 	if err := m.checkRemote(t.names); err != nil {
 		return err
 	}
-	if !st.running() {
-		m.UI.Printf("Starting the crannog of %s\n", t.branch)
+	if st.running() {
+		return m.startParts(t, st)
 	}
+	return m.UI.Step("Starting the crannog", "Started the crannog", func(context.Context) error {
+		return m.startParts(t, st)
+	})
+}
+
+// startParts starts what of the crannog is not running and waits until
+// it is ready.
+func (m *Manager) startParts(t *target, st status) error {
 	if !st.proxyRunning() {
 		if err := m.Runtime.Start(t.names.Proxy); err != nil {
 			return err
@@ -373,8 +386,9 @@ func (m *Manager) stop(t *target) error {
 		names = append(names, t.names.Proxy)
 	}
 	if len(names) > 0 {
-		m.UI.Printf("Stopping the crannog of %s\n", t.branch)
-		if err := m.Runtime.Stop(names...); err != nil {
+		if err := m.UI.Step("Stopping the crannog of "+ui.Branch(t.branch), "Stopped the crannog of "+ui.Branch(t.branch), func(context.Context) error {
+			return m.Runtime.Stop(names...)
+		}); err != nil {
 			return err
 		}
 	}
@@ -402,7 +416,20 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 	if err := m.endSessions(t); err != nil {
 		return err
 	}
-	m.UI.Printf("Rebuilding the crannog of %s\n", t.branch)
+	if err := m.UI.Step("Rebuilding the crannog", "Rebuilt the crannog", func(context.Context) error {
+		return m.replaceContainers(t, hash, approved, cfg)
+	}); err != nil {
+		return err
+	}
+	if start {
+		return m.start(t, status{})
+	}
+	return nil
+}
+
+// replaceContainers deletes the proxy and the crannog, creates what else
+// is missing and creates both again from the approved setup.
+func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup, cfg *config.Config) error {
 	o, err := m.objects(t)
 	if err != nil {
 		return err
@@ -438,13 +465,7 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 	if err := m.createContainers(t, approved, cfg); err != nil {
 		return err
 	}
-	if err := t.dir.WriteHash(hash); err != nil {
-		return err
-	}
-	if start {
-		return m.start(t, status{})
-	}
-	return nil
+	return t.dir.WriteHash(hash)
 }
 
 // reload gives the proxy a new iron-proxy.yaml and reloads it if it runs.
@@ -467,8 +488,9 @@ func (m *Manager) reload(t *target, hash string) error {
 		return err
 	}
 	if st.proxyRunning() {
-		m.UI.Printf("Reloading the proxy of %s\n", t.branch)
-		if err := m.reloadProxy(t); err != nil {
+		if err := m.UI.Step("Reloading the proxy", "Reloaded the proxy", func(context.Context) error {
+			return m.reloadProxy(t)
+		}); err != nil {
 			if rerr := writeProxyFile(t, old); rerr == nil {
 				_ = m.reloadProxy(t)
 			}
@@ -514,7 +536,7 @@ func (m *Manager) prepareSession(t *target) error {
 		case ok:
 			args = append(args, "set", v)
 		default:
-			m.UI.Printf("Warning: git %s is not set for this repository on the host; commits in the crannog will fail.\n", key)
+			m.UI.Warn("git %s is not set for this repository on the host; commits in the crannog will fail", key)
 			args = append(args, "unset", "")
 		}
 	}
@@ -525,7 +547,7 @@ func (m *Manager) prepareSession(t *target) error {
 		return err
 	}
 	if err := m.prepareSSH(t); err != nil {
-		m.UI.Printf("Warning: SSH to the crannog of %s is not available: %v\n", t.branch, err)
+		m.UI.Warn("SSH to the crannog is not available: %v", err)
 	}
 	return nil
 }
@@ -641,10 +663,10 @@ func (m *Manager) noteMissing(t *target, o objects) bool {
 	if len(missing) == 0 {
 		return false
 	}
-	m.UI.Printf("The crannog of %s lacks the following resources; they are recreated, the work volume stays as it is.\n  %s\n",
-		t.branch, strings.Join(missing, "\n  "))
+	m.UI.Warn("The crannog lacks the following resources; they are recreated, the work volume stays as it is")
+	m.UI.Items(missing...)
 	if !o.state {
-		m.UI.Printf("Agents start without the state they kept in the crannog.\n")
+		m.UI.Warn("Agents start without the state they kept in the crannog")
 	}
 	return true
 }

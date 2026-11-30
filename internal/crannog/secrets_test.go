@@ -97,8 +97,8 @@ func TestSetSecretCreatesTheKeychain(t *testing.T) {
 	info, err := f.m.CrannogHome.Root.Lstat(home.Secrets)
 	require.NoError(t, err)
 	assert.Equal(t, fs.ModeDir|0o700, info.Mode(), "readable by the user only")
-	assert.Contains(t, f.out.String(), "Created crannog's keychain "+f.m.CrannogHome.Abs(home.SecretsKeychain)+"; its password is kept in your login keychain.")
-	assert.Contains(t, f.out.String(), "github-token is set globally.")
+	assert.Contains(t, f.out.String(), "Created crannog's keychain "+f.m.CrannogHome.Abs(home.SecretsKeychain)+"; its password is kept in your login keychain\n")
+	assert.Contains(t, f.out.String(), "✓ github-token is set globally\n")
 	assert.Equal(t, "v1", f.kc.items[keychain.Item{Service: "crannog global", Account: "github-token"}])
 
 	f.out.Reset()
@@ -136,9 +136,9 @@ func TestSetSecretLevels(t *testing.T) {
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
 	f.set("a", secret.Repository, "", "r")
-	assert.Contains(t, f.out.String(), "a is set for "+repo+".")
+	assert.Contains(t, f.out.String(), "✓ a is set for "+repo+"\n")
 	f.set("a", secret.Crannog, "", "c")
-	assert.Contains(t, f.out.String(), "a is set for the crannog of main.")
+	assert.Contains(t, f.out.String(), "✓ a is set for the crannog of main\n")
 
 	tg := f.target("main")
 	assert.Equal(t, "r", f.kc.items[keychain.Item{Service: secret.RepositoryLevel(f.m.Repo.ID).Service(), Account: "a"}])
@@ -162,8 +162,8 @@ func TestSetSecretUpdatesRunningProxies(t *testing.T) {
 
 	f.set("github-token", secret.Global, "", "global-gh")
 	repo := f.m.repoDisplay(f.m.Repo.ID)
-	assert.Contains(t, f.out.String(), "Overridden in:\n  "+repo+", main (crannog)\n")
-	assert.Contains(t, f.out.String(), "Updated the running proxy:\n  "+repo+", feature/x\n")
+	assert.Contains(t, f.out.String(), "! Overridden in\n    "+repo+", main (crannog)\n")
+	assert.Contains(t, f.out.String(), "✓ Updated the running proxy\n    "+repo+", feature/x\n")
 	assert.Equal(t, map[string]string{"github-token": "global-gh"}, f.proxySecrets(feature))
 	assert.Nil(t, f.proxySecrets(main), "main uses its own level")
 	assert.Nil(t, f.proxySecrets(stopped), "a stopped proxy gets its secrets when it starts")
@@ -179,7 +179,7 @@ func TestForgetSecret(t *testing.T) {
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
 	require.NoError(t, f.m.ForgetSecret("github-token", []secret.Kind{secret.Repository}, ""))
-	assert.Contains(t, f.out.String(), "github-token is forgotten for "+repo+".\nThe crannogs of "+repo+" now use the global github-token.\n")
+	assert.Contains(t, f.out.String(), "✓ github-token is forgotten for "+repo+"\nThe crannogs of "+repo+" now use the global github-token\n")
 	assert.Equal(t, map[string]string{"github-token": "global-gh"}, f.proxySecrets(main))
 
 	assert.EqualError(t, f.m.ForgetSecret("github-token", []secret.Kind{secret.Repository}, ""), "github-token is not set for "+repo)
@@ -188,7 +188,7 @@ func TestForgetSecret(t *testing.T) {
 	f.set("github-token", secret.Crannog, "", "main-gh")
 	f.out.Reset()
 	require.NoError(t, f.m.ForgetSecret("github-token", nil, ""))
-	assert.Contains(t, f.out.String(), "github-token is forgotten globally and for the crannog of main.")
+	assert.Contains(t, f.out.String(), "✓ github-token is forgotten globally and for the crannog of main\n")
 	assert.Empty(t, f.kc.items)
 	assert.Empty(t, f.proxySecrets(main))
 	assert.EqualError(t, f.m.ForgetSecret("github-token", nil, ""),
@@ -308,7 +308,7 @@ func TestApplyGivesTheProxyItsSecrets(t *testing.T) {
 
 	require.NoError(t, f.m.Apply(""))
 	assert.Contains(t, f.out.String(), "is up to date")
-	assert.Contains(t, f.out.String(), "Gave the proxy of the crannog of main its secrets.")
+	assert.Contains(t, f.out.String(), "✓ Gave the proxy its secrets\n")
 	assert.Equal(t, map[string]string{"a": "v"}, f.proxySecrets(tg))
 }
 
@@ -351,7 +351,7 @@ func TestSecretsReachOtherRepositories(t *testing.T) {
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
 	f.set("a", secret.Global, "", "g")
-	assert.Contains(t, f.out.String(), "Updated the running proxies:\n  "+repo+", main\n  repository fedcba98, main\n")
+	assert.Contains(t, f.out.String(), "✓ Updated the running proxies\n    "+repo+", main\n    repository fedcba98, main\n")
 	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(other))
 
 	// A crannog of the other repository does not override this one.
@@ -359,7 +359,7 @@ func TestSecretsReachOtherRepositories(t *testing.T) {
 	f.out.Reset()
 	f.set("a", secret.Repository, "", "r")
 	assert.NotContains(t, f.out.String(), "Overridden in")
-	assert.Contains(t, f.out.String(), "Updated the running proxy:\n  "+repo+", main\n")
+	assert.Contains(t, f.out.String(), "✓ Updated the running proxy\n    "+repo+", main\n")
 	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
 	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(other), "the other repository's proxy is left alone")
 }
@@ -374,7 +374,7 @@ func TestForgetSecretFallsBackToTheRepository(t *testing.T) {
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
 	require.NoError(t, f.m.ForgetSecret("a", []secret.Kind{secret.Crannog}, ""))
-	assert.Contains(t, f.out.String(), "a is forgotten for the crannog of main.\nThe crannog of main now uses a of "+repo+".\n")
+	assert.Contains(t, f.out.String(), "✓ a is forgotten for the crannog of main\nThe crannog of main now uses a of "+repo+"\n")
 	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
 }
 
@@ -404,7 +404,7 @@ func TestForgetSecretGoesOnAfterAFailure(t *testing.T) {
 
 	err := f.m.ForgetSecret("a", nil, "")
 	assert.ErrorContains(t, err, "cannot be deleted")
-	assert.Contains(t, f.out.String(), "a is forgotten globally and for the crannog of main.")
+	assert.Contains(t, f.out.String(), "✓ a is forgotten globally and for the crannog of main\n")
 	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
 }
 
@@ -426,7 +426,7 @@ func TestSecretsOutsideARepository(t *testing.T) {
 
 	assert.EqualError(t, m.ForgetSecret("a", nil, "main"), "not in a git worktree: x", "a branch needs a repository")
 	require.NoError(t, m.ForgetSecret("a", nil, ""))
-	assert.Contains(t, f.out.String(), "a is forgotten globally.")
+	assert.Contains(t, f.out.String(), "✓ a is forgotten globally\n")
 	assert.Len(t, f.kc.items, 1, "the repository's b stays")
 }
 

@@ -38,7 +38,7 @@ func TestExecuteWithFang(t *testing.T) {
 }
 
 // Without a terminal, an error is its bare message; a declined question
-// is Aborted.
+// and Ctrl-C during a step are Aborted.
 func TestPrintError(t *testing.T) {
 	var out bytes.Buffer
 	rootCmd.SetErr(&out)
@@ -46,5 +46,6 @@ func TestPrintError(t *testing.T) {
 
 	printError(&out, fang.Styles{}, errors.New("cannot check out x"))
 	printError(&out, fang.Styles{}, fmt.Errorf("checkout: %w", ui.ErrDeclined))
-	assert.Equal(t, "cannot check out x\nAborted.\n", out.String())
+	printError(&out, fang.Styles{}, fmt.Errorf("ending the sessions: %w", ui.ErrInterrupted))
+	assert.Equal(t, "cannot check out x\nAborted.\nAborted.\n", out.String())
 }

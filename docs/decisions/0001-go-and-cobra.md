@@ -21,7 +21,9 @@ prompts and tables ([ADR 0007](0007-go-dependencies.md)), and adds
 scheme, light and dark. crannog keeps three things of its own: a declined
 question prints `Aborted.`, an error without a terminal is the bare
 message (fang means to do so, but its check never fires), and crannog
-handles Ctrl-C itself ([ADR 0019](0019-sessions-and-auto-stop.md)).
+handles Ctrl-C itself ([ADR 0019](0019-sessions-and-auto-stop.md),
+[ADR 0034](0034-cli-output.md)). crannog's own messages use the same
+colors ([ADR 0034](0034-cli-output.md)).
 
 ## Alternatives
 

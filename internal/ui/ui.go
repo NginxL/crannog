@@ -1,5 +1,7 @@
-// Package ui asks the user questions: confirmations, setup approvals,
-// pickers (ADR 0027) and the values of secrets.
+// Package ui talks with the user: it asks questions (confirmations,
+// setup approvals, pickers (ADR 0027), the values of secrets) and prints
+// crannog's messages through a few building blocks, so that every
+// command looks alike (ADR 0001).
 package ui
 
 import (
@@ -9,14 +11,21 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
+	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 	"charm.land/huh/v2/spinner"
+	"charm.land/lipgloss/v2"
 	"golang.org/x/term"
 )
 
 // ErrDeclined is returned when the user answers no.
 var ErrDeclined = errors.New("declined")
+
+// ErrInterrupted is returned when the user pressed Ctrl-C during a step.
+var ErrInterrupted = errors.New("interrupted")
 
 // Prompter asks yes/no questions and lets the user pick.
 type Prompter interface {
@@ -26,7 +35,7 @@ type Prompter interface {
 	Ask(question string) (bool, error)
 	Pick(title string, options []string) (string, error)
 	// Wait shows title while action runs. Ctrl-C cancels the action's
-	// context and is an error.
+	// context and is ErrInterrupted once the action ended.
 	Wait(title string, action func(context.Context) error) error
 }
 
@@ -37,11 +46,10 @@ type UI struct {
 	Out io.Writer
 	// Yes answers confirmations with yes (--yes).
 	Yes bool
-}
 
-// Printf prints a message.
-func (u *UI) Printf(format string, args ...any) {
-	fmt.Fprintf(u.Out, format, args...)
+	outOnce sync.Once
+	out     output
+	inStep  bool
 }
 
 // AskConfirmation asks a confirmation. --yes answers it; without a
@@ -86,16 +94,6 @@ func (u *UI) PickOne(title, missing string, options []string) (string, error) {
 		return "", fmt.Errorf("%s is missing (no terminal to pick one)", missing)
 	}
 	return u.Pick(title, options)
-}
-
-// WaitFor shows title while action runs, with a spinner in a terminal.
-// There, Ctrl-C cancels the action's context and is an error.
-func (u *UI) WaitFor(title string, action func(context.Context) error) error {
-	if !u.Interactive() {
-		u.Printf("%s\n", title)
-		return action(context.Background())
-	}
-	return u.Wait(title, action)
 }
 
 // maxSecretInput bounds what AskSecret reads from a pipe.
@@ -165,6 +163,23 @@ func (Terminal) Pick(title string, options []string) (string, error) {
 	return v, err
 }
 
+// spinnerTheme gives the spinner crannog's colors.
+var spinnerTheme = spinner.ThemeFunc(func(dark bool) *spinner.Styles {
+	c := newPalette(dark)
+	return &spinner.Styles{
+		Spinner: lipgloss.NewStyle().Foreground(c.branch),
+		Title:   lipgloss.NewStyle().Foreground(c.text),
+	}
+})
+
+// stopHintDelay is how long Wait lets the action react to Ctrl-C before
+// it says that it waits for the action.
+const stopHintDelay = 200 * time.Millisecond
+
+// Wait shows a spinner while action runs. The spinner reads the keyboard,
+// so Ctrl-C ends it instead of crannog: the action's context is canceled,
+// and Wait returns ErrInterrupted once the action ended. A second Ctrl-C,
+// with the terminal given back, ends crannog at once.
 func (Terminal) Wait(title string, action func(context.Context) error) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -174,10 +189,11 @@ func (Terminal) Wait(title string, action func(context.Context) error) error {
 		defer close(done)
 		actionErr = action(ctx)
 	}()
-	err := spinner.New().Title(" " + title).ActionWithErr(func(context.Context) error {
-		<-done
-		return nil
-	}).Run()
+	err := spinner.New().Type(spinner.MiniDot).WithTheme(spinnerTheme).Title(" " + title).
+		ActionWithErr(func(context.Context) error {
+			<-done
+			return nil
+		}).Run()
 	select {
 	case <-done:
 		return actionErr
@@ -185,6 +201,14 @@ func (Terminal) Wait(title string, action func(context.Context) error) error {
 	}
 	// The spinner ended first: the action stops before Wait returns.
 	cancel()
-	<-done
+	select {
+	case <-done:
+	case <-time.After(stopHintDelay):
+		warnTo(os.Stderr, "Stopping after this step; press Ctrl-C again to quit now")
+		<-done
+	}
+	if errors.Is(err, tea.ErrInterrupted) {
+		return ErrInterrupted
+	}
 	return err
 }

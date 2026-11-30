@@ -53,11 +53,12 @@ func executeWithFang(ctx context.Context) error {
 }
 
 // printError prints the error of a command: Aborted. for a declined
-// question, the bare message without a terminal, else fang's styled error.
-// fang ends the message with a period, so one already there goes.
+// question or Ctrl-C during a step, the bare message without a terminal,
+// else fang's styled error. fang ends the message with a period, so one
+// already there goes.
 func printError(w io.Writer, styles fang.Styles, err error) {
 	switch {
-	case errors.Is(err, ui.ErrDeclined):
+	case errors.Is(err, ui.ErrDeclined), errors.Is(err, ui.ErrInterrupted):
 		fmt.Fprintln(w, "Aborted.")
 	case !ui.IsTerminal(rootCmd.ErrOrStderr()):
 		// fang means to do the same, but checks the writer it wraps
@@ -71,6 +72,11 @@ func printError(w io.Writer, styles fang.Styles, err error) {
 // newUI returns the UI for a command; yes answers confirmations.
 func newUI(yes bool) *ui.UI {
 	return &ui.UI{Prompter: ui.Terminal{}, Out: os.Stderr, Yes: yes}
+}
+
+// messages returns a UI that only prints messages, to cmd's stderr.
+func messages(cmd *cobra.Command) *ui.UI {
+	return &ui.UI{Out: cmd.ErrOrStderr()}
 }
 
 // addYesFlag adds --yes to a command that asks confirmations.

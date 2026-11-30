@@ -19,6 +19,8 @@ Direct dependencies besides Cobra ([ADR 0001](0001-go-and-cobra.md)):
 | `go.yaml.in/yaml/v3` | `config.yml` | MIT and Apache-2.0 |
 | `golang.org/x/term` | Detecting terminals | BSD-3-Clause |
 | `charm.land/huh/v2` | Confirmations, approvals, pickers, the spinner | MIT |
+| `charm.land/bubbletea/v2` | Telling Ctrl-C in huh's spinner from other errors ([ADR 0034](0034-cli-output.md)) | MIT |
+| `github.com/charmbracelet/colorprofile` | Messages in the colors their output can show ([ADR 0034](0034-cli-output.md)) | MIT |
 | `charm.land/lipgloss/v2` | Tables and styling | MIT |
 | `charm.land/fang/v2` | Styled help and errors, `--version`, `man` ([ADR 0001](0001-go-and-cobra.md)) | MIT |
 | `github.com/stretchr/testify` | Tests (`require`, `assert`) | MIT |
@@ -47,6 +49,6 @@ requires:
 - All dependencies are permissively licensed and compatible with the MIT
   license. Release binaries must ship their license texts and NOTICE files;
   `make THIRD_PARTY_NOTICES` collects them with `go-licenses`.
-- Bubble Tea and other Charm modules come in as indirect dependencies,
+- Other Charm modules come in as indirect dependencies,
   and through fang mango and roff for the man page and Charm's palette
   (charmtone, a pseudo-version).

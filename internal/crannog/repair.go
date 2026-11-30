@@ -7,6 +7,7 @@ import (
 	"github.com/hettiger/crannog/internal/naming"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/session"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // SelfRepair stops the repository's running crannogs that have no session
@@ -15,7 +16,7 @@ import (
 // warnings.
 func (m *Manager) SelfRepair() {
 	if err := m.selfRepair(); err != nil {
-		m.UI.Printf("Warning: self-repair: %v\n", err)
+		m.UI.Warn("Self-repair: %v", err)
 	}
 }
 
@@ -84,7 +85,7 @@ func (m *Manager) repairOne(n naming.Names, d HostDir, running map[string]bool, 
 	if sessions == 0 && (running[n.Container] || running[n.Proxy]) {
 		branch, _ := d.Branch()
 		t := &target{branch: branch, repoID: m.Repo.ID, names: n, dir: d}
-		m.UI.Printf("The crannog of %s runs without a session.\n", branch)
+		m.UI.Info("The crannog of %s runs without a session", ui.Branch(branch))
 		return m.stop(t)
 	}
 	if hasRemote && !running[n.Container] {

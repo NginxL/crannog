@@ -1,6 +1,11 @@
 package crannog
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+
+	"github.com/hettiger/crannog/internal/ui"
+)
 
 // Destroy destroys the crannog of a start branch after asking for
 // confirmation (ADR 0015, ADR 0027). The branch does not need to exist
@@ -41,13 +46,14 @@ func (m *Manager) Destroy(branchArg string) error {
 	if err := m.endSessions(t); err != nil {
 		return err
 	}
-	m.UI.Printf("Destroying the crannog of %s\n", t.branch)
-	if err := m.remove(t); err != nil {
+	if err := m.UI.Step("Destroying the crannog of "+ui.Branch(t.branch), "Destroyed the crannog of "+ui.Branch(t.branch), func(context.Context) error {
+		return m.remove(t)
+	}); err != nil {
 		return err
 	}
 	// The crannog's own secrets go with it (ADR 0033).
 	if err := m.forgetCrannogSecrets(t); err != nil {
-		m.UI.Printf("Warning: the secrets of the crannog of %s stay in crannog's keychain: %v\n", t.branch, err)
+		m.UI.Warn("The secrets of the crannog of %s stay in crannog's keychain: %v", t.branch, err)
 	}
 	return t.dir.removeAll()
 }
@@ -73,9 +79,9 @@ func (m *Manager) crannogOf(branchArg string) (*target, error) {
 // confirmDestroy says what destroying the crannog deletes and asks for
 // confirmation. It does not look into the crannog (ADR 0015).
 func (m *Manager) confirmDestroy(t *target, sessions int) error {
-	m.UI.Printf("Commits that are not in your repository and uncommitted changes in the crannog of %s are lost.\n", t.branch)
+	m.UI.Warn("Commits that are not in your repository and uncommitted changes in the crannog of %s are lost", ui.Bold(t.branch))
 	if sessions > 0 {
-		m.UI.Printf("%s running in this crannog end.\n", plural(sessions, "session", "sessions"))
+		m.UI.Warn("%s running in this crannog end", plural(sessions, "session", "sessions"))
 	}
 	return m.UI.AskConfirmation(fmt.Sprintf("Destroy the crannog of %s?", t.branch))
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/hettiger/crannog/internal/session"
 	"github.com/hettiger/crannog/internal/setup"
 	"github.com/hettiger/crannog/internal/shell"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 // sessionScript starts the session command in the agent user's login
@@ -87,7 +88,7 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 		// checkout that did not build removed it.
 		if exists, eerr := t.dir.exists(); eerr != nil || exists {
 			if serr := m.stopIdle(t); serr != nil {
-				m.UI.Printf("Warning: %v\n", serr)
+				m.UI.Warn("%v", serr)
 			}
 		}
 		return 0, err
@@ -102,9 +103,12 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 			// The session file stays locked by the container CLI in the
 			// background, and the crannog keeps running.
 			sess.Unlock()
-			m.UI.Printf("The crannog of %s runs in the background. Stop it with: crannog stop %s\n", t.branch, shell.Quote(t.branch))
-			m.UI.Printf("Connect over SSH: crannog ssh %s, or ssh %s from other tools (needs %s in ~/.ssh/config)\n",
-				shell.Quote(t.branch), t.names.Container, includeLine)
+			m.UI.Running("%s runs in the background", ui.Branch(t.branch))
+			m.UI.Commands(
+				[2]string{"stop", ui.Command("crannog stop " + shell.Quote(t.branch))},
+				[2]string{"connect", ui.Command("crannog ssh "+shell.Quote(t.branch)) + "\n" +
+					ui.Dim(fmt.Sprintf("or ssh %s from other tools (needs %s in ~/.ssh/config)", t.names.Container, includeLine))},
+			)
 			return 0, nil
 		}
 	} else {
@@ -114,7 +118,7 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 	sess.Unlock()
 	_ = t.dir.removeSession(name)
 	if err := m.endSession(t); err != nil {
-		m.UI.Printf("Warning: %v\n", err)
+		m.UI.Warn("%v", err)
 	}
 	return code, runErr
 }
@@ -227,7 +231,7 @@ func (m *Manager) lock(t *target) (*session.Lock, error) {
 // waiting returns the function that says that crannog waits for the lock.
 func (m *Manager) waiting(t *target) func() {
 	return func() {
-		m.UI.Printf("Waiting for another crannog command on the crannog of %s\n", t.branch)
+		m.UI.Info("Waiting for another crannog command on the crannog of %s", ui.Branch(t.branch))
 	}
 }
 
@@ -305,8 +309,9 @@ func (m *Manager) endSessions(t *target) error {
 		_, err := m.exec(t.names.Container, runtime.ExecOptions{User: AgentUser}, "sh", "-c", signalScript, "sh", mode)
 		return err
 	}
-	title := fmt.Sprintf("Waiting for %s in the crannog of %s to end (Ctrl-C keeps the crannog as it is)", plural(n, "session", "sessions"), t.branch)
-	err = m.UI.WaitFor(title, func(ctx context.Context) error {
+	running := fmt.Sprintf("Waiting for %s in the crannog of %s to end (Ctrl-C keeps the crannog as it is)", plural(n, "session", "sessions"), ui.Branch(t.branch))
+	done := fmt.Sprintf("%s in the crannog of %s ended", plural(n, "session", "sessions"), ui.Branch(t.branch))
+	err = m.UI.Step(running, done, func(ctx context.Context) error {
 		if err := signal("term"); err != nil {
 			return err
 		}
@@ -337,7 +342,7 @@ func (m *Manager) endSessions(t *target) error {
 func (m *Manager) endSession(t *target) error {
 	lock, err := t.dir.lockExisting(m.waiting(t))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, session.ErrReplaced) {
-		m.UI.Printf("The crannog of %s was destroyed while this session ran\n", t.branch)
+		m.UI.Info("The crannog of %s was destroyed while this session ran", ui.Branch(t.branch))
 		return nil
 	}
 	if err != nil {

@@ -1,14 +1,13 @@
 package cmd
 
 import (
-	"fmt"
 	"strconv"
 
 	"charm.land/lipgloss/v2"
-	"charm.land/lipgloss/v2/table"
 	"github.com/spf13/cobra"
 
 	"github.com/hettiger/crannog/internal/crannog"
+	"github.com/hettiger/crannog/internal/ui"
 )
 
 var listCmd = &cobra.Command{
@@ -27,32 +26,20 @@ running sessions and the host name to reach the crannog with SSH.`,
 			return err
 		}
 		if len(list) == 0 {
-			fmt.Fprintln(cmd.ErrOrStderr(), "No crannogs in this repository. Start one with crannog checkout.")
+			messages(cmd).Info("No crannogs in this repository. Start one with %s", ui.Command("crannog checkout"))
 			return nil
 		}
-		t := newTable("BRANCH", "STATUS", "SESSIONS", "SSH HOST")
+		t := ui.NewTable("BRANCH", "STATUS", "SESSIONS", "SSH HOST")
 		for _, c := range list {
-			t.Row(c.Branch, c.Status, strconv.Itoa(c.Sessions), c.SSHHost)
+			sessions := ui.None()
+			if c.Sessions > 0 {
+				sessions = strconv.Itoa(c.Sessions)
+			}
+			t.Row(ui.Branch(c.Branch), ui.Status(c.Status), sessions, ui.Dim(c.SSHHost))
 		}
 		_, err = lipgloss.Fprintln(cmd.OutOrStdout(), t)
 		return err
 	},
-}
-
-// newTable returns a borderless table with the given headers.
-func newTable(headers ...string) *table.Table {
-	return table.New().
-		Border(lipgloss.HiddenBorder()).
-		BorderTop(false).BorderBottom(false).BorderLeft(false).BorderRight(false).
-		BorderHeader(false).
-		Headers(headers...).
-		StyleFunc(func(row, col int) lipgloss.Style {
-			s := lipgloss.NewStyle().PaddingRight(2)
-			if row == table.HeaderRow {
-				return s.Bold(true)
-			}
-			return s
-		})
 }
 
 func init() {

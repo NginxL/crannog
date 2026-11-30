@@ -50,7 +50,7 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 		"stop " + tg.names.Container + " " + tg.names.Proxy,
 	}, withoutExec(f.rt.calls), "built, started, stopped after the session")
 	out := f.out.String()
-	assert.Contains(t, out, "Using .crannog/ from preset default")
+	assert.Contains(t, out, "main · .crannog/ from preset default")
 	assert.Contains(t, out, "Transferring the repository")
 	assert.Contains(t, out, "Stopping the crannog of main")
 
@@ -147,7 +147,7 @@ func TestCheckoutUsesTheCurrentHostValues(t *testing.T) {
 	f.hostEnv["MY_TOKEN"] = "new"
 	_, err = f.m.Checkout("", []string{"true"})
 	require.NoError(t, err, f.out.String())
-	assert.Contains(t, f.out.String(), "The crannog of main was created with other values")
+	assert.Contains(t, f.out.String(), "The crannog was created with other values")
 	assert.Equal(t, append([]string{
 		"delete " + tg.names.Container + " " + tg.names.Proxy,
 		"create " + tg.names.Proxy + " " + f.rt.specs[tg.names.Proxy].Image,
@@ -261,7 +261,7 @@ func TestCheckoutRemovesAFailedBuild(t *testing.T) {
 
 	_, err := f.m.Checkout("", []string{"true"})
 	require.ErrorContains(t, err, "initial transfer of the repository")
-	assert.Contains(t, f.out.String(), "Building the crannog failed, removing what was created.")
+	assert.Contains(t, f.out.String(), "! Building the crannog failed; removing what was created")
 	var deletes []string
 	for _, c := range f.rt.calls {
 		if strings.Contains(c, "delete") {
@@ -464,7 +464,7 @@ func TestDeclinedDestroyWithARunningSession(t *testing.T) {
 	f.prompt.terminal = true
 
 	require.ErrorIs(t, f.m.Destroy("main"), ui.ErrDeclined)
-	assert.Contains(t, f.out.String(), "1 session running in this crannog end.")
+	assert.Contains(t, f.out.String(), "! 1 session running in this crannog end\n")
 	assert.Empty(t, withoutExec(f.rt.calls), "nothing stopped or deleted")
 }
 
