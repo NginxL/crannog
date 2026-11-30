@@ -28,8 +28,6 @@ set -eu
 
 BIN_DIR="/usr/local/bin"
 MAN_DIR="/usr/local/share/man/man1"
-# MAN_TMP is the man page before it is installed, removed on exit.
-MAN_TMP=""
 BINARIES="crannog git-remote-crannog"
 KEYCHAIN_SERVICE="crannog keychain"
 KEYCHAIN_ACCOUNT="crannog"
@@ -152,6 +150,8 @@ sudo_links() {
 }
 
 install_man_page() {
+  # The man page before it is installed. Global, not local: the EXIT trap
+  # removes it after the function returned.
   MAN_TMP="$(mktemp)"
   trap 'rm -f "$MAN_TMP"' EXIT
   target="$MAN_DIR/crannog.1"
