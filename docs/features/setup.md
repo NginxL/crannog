@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0018](../decisions/0018-volumes-and-repository-path.md), [0020](../decisions/0020-readiness-marker.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0029](../decisions/0029-managed-instructions-block.md)
+- **Decisions:** [0009](../decisions/0009-iron-proxy-proxy-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0018](../decisions/0018-volumes-and-repository-path.md), [0020](../decisions/0020-readiness-marker.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0029](../decisions/0029-managed-instructions-block.md), [0035](../decisions/0035-shared-directory.md)
 
 ## Summary
 
@@ -62,6 +62,7 @@ mounts:
 | `CRANNOG_AGENTS_DIR` | `~/.crannog/agents` | Host path, for mounts |
 | `CRANNOG_CACHE_DIR` | `~/.crannog/cache` | Host path, for mounts |
 | `CRANNOG_CA_DIR` | `~/.crannog/repositories/<id>/crannogs/<slug>/ca` | Host path, for mounts |
+| `CRANNOG_SHARED_DIR` | `~/.crannog/repositories/<id>/shared` | Host path, for mounts |
 | `CRANNOG_REPO_DIR` | `/work/<host path>` | Path in the crannog |
 | `CRANNOG_PROXY_URL` | `http://crannog-proxy:8080` | URL in the crannog |
 
@@ -83,6 +84,24 @@ The managed instructions block
 where `CRANNOG_AGENTS_DIR` itself, not a directory below it, is mounted
 writable; without such a mount, none is written. crannog records that path
 in the crannog's `agents-dir-mount` file when it creates the containers.
+
+### Shared directory
+
+`CRANNOG_SHARED_DIR` is the repository's
+[shared directory](../glossary.md#shared-directory), for its crannogs to
+share files. The default preset mounts it writable at `/shared`. The
+managed instructions block tells agents that `/shared`, if it exists,
+belongs to them.
+
+- crannog creates it when it builds or rebuilds a crannog, and never reads
+  or writes in it. Destroy leaves it in place.
+- It belongs to the repository's id: after the repository is moved, its
+  crannogs get a new, empty one, and the old one stays under the old id.
+- On the host, the files there are written by agents. Read them from
+  inside a crannog, or on the host without running anything there: no git
+  (a shell prompt with the git status runs it too), no editor project, no
+  saving or copying that follows symlinks, no agent that follows their
+  instructions ([ADR 0035](../decisions/0035-shared-directory.md)).
 
 ### `iron-proxy.yaml`
 

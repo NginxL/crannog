@@ -68,6 +68,10 @@ func CrannogPath(id, slug string) string { return filepath.Join(CrannogsPath(id)
 // ApprovedPath holds a repository's approved setups.
 func ApprovedPath(id string) string { return filepath.Join(RepositoryPath(id), "approved") }
 
+// SharedPath is a repository's shared directory, for its crannogs to share
+// files (ADR 0035). crannog creates it and never reads or writes in it.
+func SharedPath(id string) string { return filepath.Join(RepositoryPath(id), "shared") }
+
 // Abs returns the absolute path of a path within ~/.crannog.
 func (h CrannogHome) Abs(p string) string { return filepath.Join(h.Dir, p) }
 

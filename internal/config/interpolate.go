@@ -13,6 +13,7 @@ const (
 	AgentsDir = "CRANNOG_AGENTS_DIR"
 	CacheDir  = "CRANNOG_CACHE_DIR"
 	CADir     = "CRANNOG_CA_DIR"
+	SharedDir = "CRANNOG_SHARED_DIR"
 	RepoDir   = "CRANNOG_REPO_DIR"
 	ProxyURL  = "CRANNOG_PROXY_URL"
 )

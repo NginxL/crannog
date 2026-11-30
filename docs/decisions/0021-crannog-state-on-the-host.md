@@ -28,6 +28,7 @@ can be interrupted at any point.
       path                      # git common dir, for humans and cleanup
       approved/<sha256>/        # approved setups, by setup hash (ADR 0024)
       approved/latest           # hash of the most recent approval
+      shared/                   # the shared directory (ADR 0035)
       crannogs/<slug>/          # one per crannog (ADR 0017)
         branch                  # the start branch (the slug is not reversible)
         crannog                 # hash of the approved setup it uses
@@ -74,7 +75,8 @@ can be interrupted at any point.
   repository in the crannog is gone, `checkout` and `apply` stop and point
   to `destroy`.
 - **Removal:** destroy removes `crannogs/<slug>/`; removing
-  `repositories/<id>/` removes everything crannog knows about a repository.
+  `repositories/<id>/` removes everything crannog knows about a repository,
+  the files in its shared directory included.
 - Access to these files follows
   [ADR 0013](0013-host-file-access.md).
 

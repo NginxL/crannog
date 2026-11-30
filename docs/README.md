@@ -20,7 +20,9 @@ requires macOS 26 or later on Apple Silicon
 through iron-proxy, which also injects credentials so they never enter the
 crannog ([ADR 0009](decisions/0009-iron-proxy-proxy-causeway.md)). Agents keep
 their logins in a shared agent home
-([ADR 0011](decisions/0011-agent-home.md)). Code enters and leaves a crannog
+([ADR 0011](decisions/0011-agent-home.md)), and all crannogs of a
+repository share a directory at `/shared`
+([ADR 0035](decisions/0035-shared-directory.md)). Code enters and leaves a crannog
 through plain git remotes, via a remote helper over `container exec`; crannog
 does not touch the user's SSH configuration
 ([ADR 0015](decisions/0015-git-causeway.md)). Users who want to work in a

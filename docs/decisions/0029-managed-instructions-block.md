@@ -21,7 +21,8 @@ user's own instructions. The host must not write there
   agent's global instruction file in its agent home (`CLAUDE.md`,
   `AGENTS.md`, [ADR 0028](0028-agents-in-the-default-image.md)). It explains
   the crannog: commit to return results, `origin` has no URL, network only
-  via the proxy's allowlist, `sudo` is available, how `.crannog/` works.
+  via the proxy's allowlist, `sudo` is available, `/shared` belongs to the
+  agents if it exists ([ADR 0035](0035-shared-directory.md)), how `.crannog/` works.
 - **Updated before every session:** crannog replaces the block to match its
   version, adds it if missing, and leaves the rest of the file alone.
 - **Written by the crannog:** crannog reads each instruction file with

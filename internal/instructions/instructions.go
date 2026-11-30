@@ -46,8 +46,12 @@ replaces it whenever a session starts; edits to it have no lasting effect.
   403. If you need a domain, ask the user to add it. The proxy intercepts TLS
   with this crannog's CA, which the system trust store and Node trust.
 - **` + "`sudo`" + ` works without a password,** e.g. ` + "`sudo apt-get install`" + `.
-  Only the repository (` + "`/work`" + `), ` + "`/state`" + ` and the shared agent and cache
-  directories survive a rebuild of the crannog; installed packages do not.
+  Only the repository (` + "`/work`" + `), ` + "`/state`" + `, ` + "`/shared`" + ` and the shared agent
+  and cache directories survive a rebuild of the crannog; installed packages
+  do not.
+- **If ` + "`/shared`" + ` exists, it belongs to you:** a directory shared by all
+  crannogs of this repository, to share files between them. It is not
+  versioned.
 - **The crannog runs while a session does.** When the last session ends,
   the crannog stops and background processes end with it.
 - **Other agents** may be installed (` + "`claude`, `codex`, `opencode`, `pi`" + `);

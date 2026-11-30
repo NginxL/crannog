@@ -22,7 +22,8 @@ must not differ between the working tree and a commit with the same files.
     sets the proxy's resources itself.
   - Unknown keys are an error.
 - **Variables provided by crannog:** `CRANNOG_*` variables name the host
-  paths crannog chooses (agent homes, caches, the crannog's CA directory),
+  paths crannog chooses (agent homes, caches, the crannog's CA directory,
+  the repository's shared directory),
   for mount sources, and the repository path and proxy URL inside the
   crannog. They cannot be overridden. Fixed paths inside the crannog are
   written literally.

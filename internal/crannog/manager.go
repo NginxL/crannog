@@ -180,6 +180,7 @@ func (m *Manager) vars(t *target) config.Vars {
 			config.AgentsDir: m.CrannogHome.Abs(home.Agents),
 			config.CacheDir:  m.CrannogHome.Abs(home.Cache),
 			config.CADir:     t.dir.CADir(),
+			config.SharedDir: m.CrannogHome.Abs(home.SharedPath(t.repoID)),
 			config.RepoDir:   m.Repo.PathInCrannog(),
 			config.ProxyURL:  config.ProxyURLValue,
 		},

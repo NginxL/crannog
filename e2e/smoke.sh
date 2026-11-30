@@ -3,8 +3,8 @@
 # End-to-end smoke test of crannog on macOS 26 / Apple Silicon with Apple
 # Containers. Builds real crannogs from a temporary repository with the
 # default preset and checks checkout, sessions, the git causeway, the proxy
-# causeway, detached sessions, stop, the SSH causeway, apply (reload and
-# rebuild), list, secrets, destroy and self-repair.
+# causeway, the shared directory, detached sessions, stop, the SSH causeway,
+# apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
 # Uses the real ~/.crannog: the managed instructions blocks land in your
 # agent homes, as with any crannog. The secrets section needs the item
@@ -184,6 +184,8 @@ check "Node fetch via the proxy" ok in_main \
   'node -e "fetch(\"https://registry.npmjs.org/\").then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})"'
 check "sudo apt-get update via the proxy" ok in_main 'sudo apt-get update -qq -o APT::Update::Error-Mode=any'
 check "/state/codex and /state/opencode exist" ok in_main 'test -d /state/codex && test -d /state/opencode'
+check "/shared is writable" ok in_main 'echo smoke > /shared/smoke'
+check "/shared is the repository's shared directory" ok test -f "$HOME/.crannog/repositories/$ID/shared/smoke"
 for a in claude codex opencode pi; do
   check "$a in PATH of the session" ok in_main "$a --version"
 done
@@ -378,6 +380,8 @@ SECONDS=0
 check "checkout feature/smoke (preset, image cached)" ok cn checkout feature/smoke -- sh -c '[ "$(git symbolic-ref --short HEAD)" = feature/smoke ]'
 info "second crannog took ${SECONDS}s"
 check "crannog list shows feature/smoke" ok has '^feature/smoke' cn list
+check "feature/smoke shares /shared with main, across main's rebuild" ok \
+  cn checkout feature/smoke -- sh -c '[ "$(cat /shared/smoke)" = smoke ] && rm /shared/smoke'
 check "crannog list shows main" ok has '^main' cn list
 
 # --- 9. Secrets ---------------------------------------------------------------

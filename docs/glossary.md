@@ -230,6 +230,18 @@ identifies approved setups. The image name uses the same hash computed over
 
 - **In code:** `Setup.Hash`
 
+## Shared directory
+
+A directory per repository on the host,
+`~/.crannog/repositories/<id>/shared`, for all crannogs of the repository
+to share files. crannog creates it and never reads or writes in it; the
+default preset mounts it at `/shared`
+([ADR 0035](decisions/0035-shared-directory.md)).
+
+- **Not to be confused with:** the agent home, which the crannogs of all
+  repositories share
+- **In code:** `CRANNOG_SHARED_DIR` (`config.SharedDir`), `home.SharedPath`
+
 ## SSH causeway
 
 An optional causeway through which SSH-based tools on the host (IDEs,
