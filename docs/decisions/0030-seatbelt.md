@@ -106,7 +106,7 @@ to rely on one small, fixed list of places crannog can write to.
 - `crannog push` runs the user's ssh and credential helpers in Seatbelt:
   they can read keys and credentials, but cannot store a new host key in
   `~/.ssh/known_hosts`, new credentials or an ssh control socket in
-  `~/.ssh`, and an upstream at a local path outside the writable places
+  `~/.ssh`, and a remote at a local path outside the writable places
   cannot be written.
 - The temporary directory is writable as a whole. That crannog only
   creates `crannog-*` directories in it is enforced by `hostfs`, not by

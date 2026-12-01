@@ -68,7 +68,7 @@ command after `--`, and returns: the crannog keeps running in the
 background.
 
 While a session runs, `crannog merge` fast-forwards your branch to the
-agent's, and `crannog push` also pushes it to its upstream. The crannog is
+agent's, and `crannog push` also pushes it, where `git push` would. The crannog is
 a git remote of your repository then, too:
 
 ```sh
@@ -85,7 +85,7 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog destroy [branch]` | Destroys the crannog after a confirmation |
 | `crannog list` | Lists the repository's crannogs |
 | `crannog merge [branch]` | Fast-forwards the branch to the agent's branch in its running crannog |
-| `crannog push [branch]` | Does `merge`, then pushes the branch to its upstream |
+| `crannog push [branch]` | Does `merge`, then pushes the branch where `git push` would |
 | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
 | `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `-c` copies it |
 | `crannog open [branch]` | Opens a running crannog in the browser (`-i` for http, `-p` for a port); `-c` copies the URL |

@@ -31,7 +31,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0013](0013-host-file-access.md) Host file access | All host file access through `os.Root` on three anchors; symlinks in crannog's state are errors |
 | [0014](0014-host-stays-out-of-guest-writable-directories.md) Guest-writable directories | Host code never touches directories a guest can write to; the crannog writes there itself |
 | [0030](0030-seatbelt.md) Seatbelt | Both binaries confine themselves with the macOS sandbox: writes only in the anchors, the current worktree, the git directory and the runtime's builder directory; self-test; no way to turn it off |
-| [0031](0031-process-starts.md) Process starts | One file per program crannog runs on the host (git, `container`, `ssh`, `open`, `pbcopy`, `security`, `sandbox-exec`) and the server check of `crannog open`, one function per operation; git writes only to a crannog's remote, except `merge` fast-forwarding a branch to a crannog's and `push` pushing it to its upstream; a unit test fails on process starts elsewhere |
+| [0031](0031-process-starts.md) Process starts | One file per program crannog runs on the host (git, `container`, `ssh`, `open`, `pbcopy`, `security`, `sandbox-exec`) and the server check of `crannog open`, one function per operation; git writes only to a crannog's remote, except `merge` fast-forwarding a branch to a crannog's and `push` pushing it where `git push` would; a unit test fails on process starts elsewhere |
 
 ## Git causeway
 
@@ -70,7 +70,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `merge` (fast-forward only) and `push` (to the upstream), `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `-z`, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
+| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `merge` (fast-forward only) and `push` (to the push remote or upstream), `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `-z`, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
 | [0034](0034-cli-output.md) CLI output | Messages through building blocks in `internal/ui`, fang's colors, steps with huh's spinner (`Creating` → `✓ Created`), build output visible, Ctrl-C during a step, symbols without a terminal |
 
 ## Agents

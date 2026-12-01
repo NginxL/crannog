@@ -16,8 +16,7 @@ without risking their host system, credentials, or other data.
    allowed: the git causeway, the proxy causeway and optionally mount
    causeways.
 4. The user receives the agent's results via the git causeway and decides what
-   to keep, e.g. fast-forwards their branch to the agent's and pushes it
-   upstream.
+   to keep, e.g. fast-forwards their branch to the agent's and pushes it.
 
 ## Acceptance criteria
 

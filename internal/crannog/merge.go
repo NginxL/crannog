@@ -19,24 +19,24 @@ func (m *Manager) Merge(branchArg string) error {
 	return m.merge(t)
 }
 
-// Push merges like Merge, then pushes the start branch to its upstream
-// (crannog push). A branch without an upstream fails before anything
-// changes.
+// Push merges like Merge, then pushes the start branch where git push
+// would push it: to its push remote or its upstream (crannog push). A
+// branch without either fails before anything changes.
 func (m *Manager) Push(branchArg string) error {
 	t, err := m.mergeTarget(branchArg)
 	if err != nil {
 		return err
 	}
-	remote, ref, err := git.Upstream(m.Repo.Dir, t.branch)
+	remote, ref, err := git.PushDestination(m.Repo.Dir, t.branch)
 	if err != nil {
 		return err
 	}
 	if err := m.merge(t); err != nil {
 		return err
 	}
-	upstream := remote + "/" + strings.TrimPrefix(ref, "refs/heads/")
-	return m.UI.StepWithOutput("Pushing "+ui.Branch(t.branch)+" to "+upstream, "Pushed "+ui.Branch(t.branch)+" to "+upstream, func() error {
-		return git.PushToUpstream(m.Repo.Dir, t.branch, m.UI.Out)
+	destination := remote + "/" + strings.TrimPrefix(ref, "refs/heads/")
+	return m.UI.StepWithOutput("Pushing "+ui.Branch(t.branch)+" to "+destination, "Pushed "+ui.Branch(t.branch)+" to "+destination, func() error {
+		return git.PushBranch(m.Repo.Dir, t.branch, m.UI.Out)
 	})
 }
 

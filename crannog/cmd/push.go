@@ -8,10 +8,11 @@ import (
 
 var pushCmd = &cobra.Command{
 	Use:   "push [branch]",
-	Short: "Fast-forward a branch to its crannog and push it upstream",
-	Long: `Does what crannog merge does, then pushes the branch to its upstream,
-the branch it tracks (git branch --set-upstream-to), never with force.
-Without an upstream nothing changes.
+	Short: "Fast-forward a branch to its crannog and push it",
+	Long: `Does what crannog merge does, then pushes the branch where git push
+would push it, never with force: to its push remote (branch.<branch>.pushRemote
+or remote.pushDefault, as in a fork) under the same name, else to its
+upstream (git branch --set-upstream-to). Without either nothing changes.
 
 It pushes with your git configuration and credentials, but in crannog's
 sandbox, which lets git and ssh read them, not store new ones: a host key

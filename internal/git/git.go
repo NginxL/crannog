@@ -220,33 +220,50 @@ func HasRemoteBranch(dir, remote, branch string) (bool, error) {
 	return err == nil, err
 }
 
-// Upstream returns the upstream of a local branch: the remote and the ref
-// on it, from branch.<branch>.remote and branch.<branch>.merge. Without
-// one, or with an upstream that is not a branch of a configured remote,
-// it fails.
-func Upstream(dir, branch string) (remote, ref string, err error) {
+// PushDestination returns where a local branch is pushed, as git push
+// decides it without settings of crannog's own: the remote from
+// branch.<branch>.pushRemote, else remote.pushDefault, else the
+// upstream's branch.<branch>.remote. The ref is the upstream's
+// branch.<branch>.merge if the branch is pushed to its upstream's remote,
+// else the branch of the same name, as in a fork. Without any of them, or
+// with a remote that is not configured, it fails.
+func PushDestination(dir, branch string) (remote, ref string, err error) {
 	if err := branchName(branch); err != nil {
 		return "", "", err
 	}
-	remote, hasRemote, err := Config(dir, "branch."+branch+".remote")
+	upstream, hasUpstream, err := Config(dir, "branch."+branch+".remote")
 	if err != nil {
 		return "", "", err
 	}
-	ref, hasRef, err := Config(dir, "branch."+branch+".merge")
+	merge, hasMerge, err := Config(dir, "branch."+branch+".merge")
 	if err != nil {
 		return "", "", err
 	}
-	if !hasRemote || !hasRef {
-		return "", "", fmt.Errorf("%s has no upstream branch; set one with: git branch --set-upstream-to=<remote>/<branch> %s", branch, branch)
+	remote, ok, err := Config(dir, "branch."+branch+".pushRemote")
+	if err == nil && !ok {
+		remote, ok, err = Config(dir, "remote.pushDefault")
+	}
+	if err != nil {
+		return "", "", err
+	}
+	if !ok {
+		remote, ok = upstream, hasUpstream && hasMerge
+	}
+	if !ok {
+		return "", "", fmt.Errorf("%s has no upstream branch and no push remote; set one with: git branch --set-upstream-to=<remote>/<branch> %s", branch, branch)
 	}
 	if err := argument("remote", remote); err != nil {
 		return "", "", err
 	}
 	if _, ok, err := Config(dir, "remote."+remote+".url"); err != nil || !ok {
 		if err == nil {
-			err = fmt.Errorf("the upstream of %s is not on a configured remote: %s", branch, remote)
+			err = fmt.Errorf("%s is pushed to %s, which is not a configured remote", branch, remote)
 		}
 		return "", "", err
+	}
+	ref = "refs/heads/" + branch
+	if hasUpstream && hasMerge && remote == upstream {
+		ref = merge
 	}
 	if !strings.HasPrefix(ref, "refs/heads/") {
 		return "", "", fmt.Errorf("the upstream of %s is not a branch: %s", branch, ref)
@@ -348,8 +365,8 @@ func DiffDirs(dir, a, b string, out io.Writer, pager bool) error {
 // Writing. These functions change the user's repository or send it
 // somewhere. They accept only a crannog's remote and URL, with two
 // exceptions the user asks for by command (ADR 0031): fast-forwarding a
-// local branch to a crannog's branch, and pushing a branch to its
-// upstream.
+// local branch to a crannog's branch, and pushing a branch where git push
+// would push it.
 
 // AddRemote adds the remote of a crannog and keeps git from following the
 // crannog's HEAD.
@@ -473,11 +490,11 @@ func FastForward(dir, remote, branch string, out io.Writer) error {
 	return nil
 }
 
-// PushToUpstream pushes a local branch to its upstream (see Upstream),
-// never with force, and nothing else: no tags, no submodules. git's
-// output goes to out.
-func PushToUpstream(dir, branch string, out io.Writer) error {
-	remote, ref, err := Upstream(dir, branch)
+// PushBranch pushes a local branch to its push destination (see
+// PushDestination), never with force, and nothing else: no tags, no
+// submodules. git's output goes to out.
+func PushBranch(dir, branch string, out io.Writer) error {
+	remote, ref, err := PushDestination(dir, branch)
 	if err != nil {
 		return err
 	}

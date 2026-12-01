@@ -7,7 +7,7 @@
 ## Summary
 
 Brings an agent's work home: fast-forwards a branch to the branch of the
-same name in its running crannog. [push](push.md) also pushes it upstream.
+same name in its running crannog. [push](push.md) also pushes it.
 
 ## Usage
 

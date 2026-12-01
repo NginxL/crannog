@@ -25,7 +25,7 @@ the state, it does without a command.
   | `crannog destroy [branch]` | Destroys the crannog |
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
   | `crannog merge [branch]` | Fast-forwards `branch` to the branch of the same name in its running crannog |
-  | `crannog push [branch]` | Does `merge`, then pushes `branch` to its upstream |
+  | `crannog push [branch]` | Does `merge`, then pushes `branch` where `git push` would push it |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
@@ -81,9 +81,11 @@ the state, it does without a command.
   out in the current worktree, `git merge --ff-only` also updates its
   files; otherwise only the branch moves, and git refuses a branch that
   is checked out in another worktree.
-- **`push`** checks that `branch` has an upstream, does `merge`, and
-  pushes `branch` to its upstream, never with force. Without an upstream
-  it changes nothing; crannog never sets one
+- **`push`** finds where `git push` would push `branch`: its push remote
+  (`branch.<branch>.pushRemote`, `remote.pushDefault`), as in a fork,
+  under the same name, or its upstream. Then it does `merge` and pushes
+  there, never with force. Without a push remote and an upstream it
+  changes nothing; crannog never sets either
   ([ADR 0015](0015-git-causeway.md)).
 - **`stop`** asks nothing. Stopping a crannog after its last session stays
   implicit.
@@ -142,6 +144,9 @@ the state, it does without a command.
   `git push origin`:** fetching every remote reaches the network for
   nothing, and `git push origin` pushes what `push.default` and the
   checked-out branch say, not necessarily `branch`.
+- **`push` always to the upstream:** in a fork, the upstream is the
+  original repository; a user who may write there would publish the
+  agent's branch in the wrong place.
 - **`merge` with a merge commit or a rebase when the branches diverged:**
   crannog would make commits of its own in the user's branch.
 - **Tools under `ssh` (`crannog ssh zed`):** would show that they need SSH,

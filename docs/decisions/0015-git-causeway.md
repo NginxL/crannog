@@ -38,7 +38,7 @@ repository, including `origin`.
 - **Bringing work home:** besides plain git, `crannog merge` fetches the
   crannog's branches into its remote-tracking branches and fast-forwards
   the user's branch to the crannog's branch of the same name;
-  `crannog push` then pushes it to its upstream
+  `crannog push` then pushes it to its push remote or upstream
   ([ADR 0027](0027-cli-commands.md)). The fetch uses the crannog's URL,
   not the remote, with an explicit mapping and without tags.
 - **Start branch:** a crannog starts from one of the user's branches, which

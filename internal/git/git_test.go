@@ -288,20 +288,20 @@ func TestFetchFromCrannogPrunes(t *testing.T) {
 		testgit.Git(t, dir, "for-each-ref", "--format=%(refname)", "refs/remotes/"))
 }
 
-func TestPushToUpstream(t *testing.T) {
+func TestPushBranchToUpstream(t *testing.T) {
 	dir := testgit.Init(t)
 	parent := t.TempDir()
 	testgit.Git(t, parent, "init", "--bare", "-q", "upstream.git")
 	upstream := filepath.Join(parent, "upstream.git")
 	testgit.Git(t, dir, "remote", "add", "up", upstream)
 
-	_, _, err := Upstream(dir, "main")
-	assert.ErrorContains(t, err, "no upstream")
-	assert.Error(t, PushToUpstream(dir, "main", &bytes.Buffer{}))
+	_, _, err := PushDestination(dir, "main")
+	assert.ErrorContains(t, err, "no upstream branch and no push remote")
+	assert.Error(t, PushBranch(dir, "main", &bytes.Buffer{}))
 
 	testgit.Git(t, dir, "config", "branch.main.remote", "up")
 	testgit.Git(t, dir, "config", "branch.main.merge", "refs/heads/trunk")
-	r, ref, err := Upstream(dir, "main")
+	r, ref, err := PushDestination(dir, "main")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"up", "refs/heads/trunk"}, []string{r, ref})
 
@@ -310,7 +310,7 @@ func TestPushToUpstream(t *testing.T) {
 	testgit.Git(t, dir, "config", "push.followTags", "true")
 	testgit.Git(t, dir, "tag", "-a", "-m", "v1", "v1")
 	testgit.Git(t, dir, "switch", "-q", "-c", "other")
-	require.NoError(t, PushToUpstream(dir, "main", &bytes.Buffer{}))
+	require.NoError(t, PushBranch(dir, "main", &bytes.Buffer{}))
 	assert.Equal(t, testgit.Git(t, dir, "rev-parse", "refs/heads/main"),
 		testgit.Git(t, upstream, "rev-parse", "refs/heads/trunk"))
 	assert.Equal(t, "refs/heads/trunk", testgit.Git(t, upstream, "for-each-ref", "--format=%(refname)"))
@@ -324,8 +324,50 @@ func TestPushToUpstream(t *testing.T) {
 	} {
 		testgit.Git(t, dir, "config", "branch.main.remote", tc.remote)
 		testgit.Git(t, dir, "config", "branch.main.merge", tc.merge)
-		_, _, err := Upstream(dir, "main")
+		_, _, err := PushDestination(dir, "main")
 		assert.Error(t, err, "%s %s", tc.remote, tc.merge)
+	}
+}
+
+// A push remote wins over the upstream, as with git push: in a fork, the
+// branch goes to the fork under its own name.
+func TestPushBranchToPushRemote(t *testing.T) {
+	dir := testgit.Init(t)
+	parent := t.TempDir()
+	repos := map[string]string{}
+	for _, name := range []string{"upstream", "fork", "other"} {
+		testgit.Git(t, parent, "init", "--bare", "-q", name+".git")
+		repos[name] = filepath.Join(parent, name+".git")
+		testgit.Git(t, dir, "remote", "add", name, repos[name])
+	}
+	destination := func() []string {
+		t.Helper()
+		r, ref, err := PushDestination(dir, "main")
+		require.NoError(t, err)
+		return []string{r, ref}
+	}
+
+	// Without an upstream, a push remote is enough.
+	testgit.Git(t, dir, "config", "remote.pushDefault", "fork")
+	assert.Equal(t, []string{"fork", "refs/heads/main"}, destination())
+
+	testgit.Git(t, dir, "config", "branch.main.remote", "upstream")
+	testgit.Git(t, dir, "config", "branch.main.merge", "refs/heads/trunk")
+	assert.Equal(t, []string{"fork", "refs/heads/main"}, destination())
+	testgit.Git(t, dir, "config", "branch.main.pushRemote", "other")
+	assert.Equal(t, []string{"other", "refs/heads/main"}, destination(), "the branch's push remote wins")
+	testgit.Git(t, dir, "config", "branch.main.pushRemote", "upstream")
+	assert.Equal(t, []string{"upstream", "refs/heads/trunk"}, destination(), "pushed to the upstream's remote: its branch")
+
+	testgit.Git(t, dir, "config", "branch.main.pushRemote", "fork")
+	require.NoError(t, PushBranch(dir, "main", &bytes.Buffer{}))
+	assert.Equal(t, "refs/heads/main", testgit.Git(t, repos["fork"], "for-each-ref", "--format=%(refname)"))
+	assert.Empty(t, testgit.Git(t, repos["upstream"], "for-each-ref"))
+
+	for _, r := range []string{"missing", ".", "--all"} {
+		testgit.Git(t, dir, "config", "branch.main.pushRemote", r)
+		_, _, err := PushDestination(dir, "main")
+		assert.Error(t, err, r)
 	}
 }
 
@@ -335,7 +377,7 @@ func TestBranchNames(t *testing.T) {
 	var out bytes.Buffer
 	for _, b := range []string{"", "-x", "+main", "main:refs/heads/x", "*", "a b", "main^"} {
 		assert.Error(t, FastForward(dir, remote, b, &out), "%q", b)
-		assert.Error(t, PushToUpstream(dir, b, &out), "%q", b)
+		assert.Error(t, PushBranch(dir, b, &out), "%q", b)
 		_, err := HasRemoteBranch(dir, remote, b)
 		assert.Error(t, err, "%q", b)
 	}

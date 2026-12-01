@@ -39,7 +39,8 @@ should be able to read one file per program instead, as with package
 - Two operations, which the user asks for by command, write the user's
   branches ([ADR 0027](0027-cli-commands.md)): `crannog merge`
   fast-forwards a local branch to a crannog's branch of the same name,
-  and `crannog push` pushes a branch to its upstream, read from
+  and `crannog push` pushes a branch where `git push` would push it,
+  read from `branch.<branch>.pushRemote`, `remote.pushDefault`,
   `branch.<branch>.remote` and `branch.<branch>.merge`. They name source
   and destination as full refs (`refs/heads/…`, `refs/remotes/…`), so a
   tag of the same name or the current branch cannot change what they
