@@ -27,7 +27,7 @@ the state, it does without a command.
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
-  | `crannog open [branch] -z [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
+  | `crannog open [branch] --zed [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
   | `crannog open [branch] --mysql` / `--postgres` [`-p <port>`] [`-c`] | Opens the database server in the running crannog of `branch` in a database client, or copies the URL |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
   | `crannog preset add [name]` | Saves the repository's `.crannog/` as a user preset |
@@ -66,7 +66,7 @@ the state, it does without a command.
   macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
   address on its internal network, which the Mac reaches (`https://`, or
   `http://` with `--insecure`/`-i`, `--port`/`-p` for another port), or in Zed with
-  `--zed`/`-z` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`),
+  `--zed` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`),
   or in a database client with `--mysql` or `--postgres`
   (`mysql://root@…:3306`, `postgres://postgres@…:5432`, `--port` for
   another port). Before the browser or the database client opens, crannog
@@ -149,6 +149,9 @@ the state, it does without a command.
 - **Zed's command line tool `zed` for `open --zed`:** it starts Zed in a
   way that fails in any sandbox, Seatbelt too. `open --zed` opens Zed's
   URL with macOS's `open` instead.
+- **Shorthands for `--zed`, `--mysql` and `--postgres`:** `-p` is taken
+  by `--port`, so `--postgres` has no obvious letter; none of the three
+  has one, so they stay alike.
 - **Flags for a database's user and password (e.g. Laravel Sail's
   `sail:password`):** `--mysql` would need them on every call, and a
   password would end up in the URL and the shell's history. A setup can

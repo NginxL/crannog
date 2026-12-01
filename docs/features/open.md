@@ -15,7 +15,7 @@ server in a database client.
 
 ```sh
 crannog open [branch] [-i] [-p <port>] [-c]
-crannog open [branch] -z [-c]
+crannog open [branch] --zed [-c]
 crannog open [branch] --mysql [-p <port>] [-c]
 crannog open [branch] --postgres [-p <port>] [-c]
 ```
@@ -28,7 +28,7 @@ crannog checkout -d
 crannog open                          # https://<address>
 crannog open -i -p 8080               # http://<address>:8080
 crannog open feature/x --zed
-crannog open -cz                      # copies zed://ssh/… instead
+crannog open -c --zed                 # copies zed://ssh/… instead
 crannog open --mysql                  # mysql://root@<address>:3306
 crannog open --postgres -p 5433       # postgres://postgres@<address>:5433
 ```
@@ -36,7 +36,7 @@ crannog open --postgres -p 5433       # postgres://postgres@<address>:5433
 crannog prints the URL it opens. `--copy` (`-c`) copies it to the
 clipboard instead of opening it, after the same checks. Which server
 answers in the crannog is up to its setup. `-i` is short for
-`--insecure`, `-p` for `--port`. `--zed` (`-z`) needs the
+`--insecure`, `-p` for `--port`. `--zed` needs the
 `Include` of the SSH causeway in `~/.ssh/config`. Close the browser tab or
 the project in Zed; there is no command for it.
 

@@ -28,7 +28,7 @@ reaches. --insecure (-i) opens http://, --port (-p) adds a port. crannog checks
 first that something accepts connections there and fails otherwise; which
 server answers is up to the crannog's setup.
 
---zed (-z) opens the repository in the crannog in Zed instead, as a
+--zed opens the repository in the crannog in Zed instead, as a
 remote project over SSH. It needs this line at the top of ~/.ssh/config:
 
   Include ~/.crannog/ssh/config
@@ -44,8 +44,8 @@ to the clipboard instead of opening it, after the same checks.
 crannog open never starts a crannog; start it e.g. with crannog checkout -d.`,
 	Example: `  crannog open
   crannog open -i -p 8080
-  crannog open feature/x -z
-  crannog open -cz
+  crannog open feature/x --zed
+  crannog open -c --zed
   crannog open --mysql`,
 	Args:              cobra.MaximumNArgs(1),
 	ValidArgsFunction: completeFirstArg(startBranches),
@@ -98,7 +98,7 @@ crannog open never starts a crannog; start it e.g. with crannog checkout -d.`,
 }
 
 func init() {
-	openCmd.Flags().BoolVarP(&openZed, "zed", "z", false, "open the repository in Zed over SSH instead of the browser")
+	openCmd.Flags().BoolVar(&openZed, "zed", false, "open the repository in Zed over SSH instead of the browser")
 	openCmd.Flags().BoolVarP(&openInsecure, "insecure", "i", false, "open http:// instead of https://")
 	openCmd.Flags().IntVarP(&openPort, "port", "p", 0, "the port of the server in the crannog (default: the scheme's)")
 	openCmd.Flags().BoolVar(&openMySQL, "mysql", false, "open the MySQL server in a database client instead of the browser")
