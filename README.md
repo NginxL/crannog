@@ -67,7 +67,9 @@ With `-d`, crannog starts a detached session, which only waits or runs the
 command after `--`, and returns: the crannog keeps running in the
 background.
 
-While a session runs, the crannog is a git remote of your repository:
+While a session runs, `crannog merge` fast-forwards your branch to the
+agent's, and `crannog push` also pushes it to its upstream. The crannog is
+a git remote of your repository then, too:
 
 ```sh
 git fetch crannog-<slug>              # the agent's branches
@@ -82,6 +84,8 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog stop [branch]` | Ends the sessions of the crannog and stops it |
 | `crannog destroy [branch]` | Destroys the crannog after a confirmation |
 | `crannog list` | Lists the repository's crannogs |
+| `crannog merge [branch]` | Fast-forwards the branch to the agent's branch in its running crannog |
+| `crannog push [branch]` | Does `merge`, then pushes the branch to its upstream |
 | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
 | `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `-c` copies it |
 | `crannog open [branch]` | Opens a running crannog in the browser (`-i` for http, `-p` for a port); `-c` copies the URL |

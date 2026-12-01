@@ -2,8 +2,8 @@
 #
 # Spike for ADR 0030: crannog runs itself again through
 # /usr/bin/sandbox-exec with a profile that allows writes only in the
-# anchors (ADR 0013), the git directory, the builder directory of the
-# runtime and a few devices.
+# crannog home, the temporary directory, the current worktree, the git
+# directory, the builder directory of the runtime and a few devices.
 #
 # Verifies on macOS 26 / Apple Silicon:
 #   1. The profile: reads everywhere, writes only where allowed; parameters,
@@ -11,9 +11,11 @@
 #   2. The self-test: creating a file in the home fails with EPERM.
 #   3. Nesting: git-remote-crannog can run inside the sandbox of crannog;
 #      crannog cannot start inside another sandbox.
-#   4. The setup directory can be replaced through its temporary sibling.
-#   5. git works with only its git directory writable, in a linked worktree
-#      too.
+#   4. The setup directory can be replaced through its temporary sibling;
+#      the worktree is writable, another worktree is not.
+#   5. git works with only its git directory and the worktree writable, in
+#      a linked worktree too: also merge --ff-only, fetching into a branch
+#      that is not checked out, and pushing to a local repository.
 #   6. The container CLI works in the sandbox: build, volume, network,
 #      create, exec with a pipe and with a terminal, delete.
 #   7. With --go-test: go test runs with only the temporary directory and
@@ -122,7 +124,7 @@ trap 'exit 130' INT
 #   TMP     the user's temporary directory, writable as a whole:
 #           container build writes an archive of the build context
 #           directly into it and ignores $TMPDIR
-#   WT      a worktree: only .crannog and .crannog.tmp-* in it are writable
+#   WT      the current worktree, writable as a whole
 #   GITDIR  the common git directory of the repository
 #   BUILDER the builder directory of the container runtime
 PROFILE='(version 1)
@@ -133,7 +135,7 @@ PROFILE='(version 1)
   (subpath (param "GITDIR"))
   (subpath (param "BUILDER"))
   (subpath (param "TMP"))
-  (regex (string-append "^" (regex-quote (param "WT")) "/\\.crannog(\\.tmp-[0-9a-f]+)?(/|$)"))
+  (subpath (param "WT"))
   (literal "/dev/null")
   (literal "/dev/tty")
   (literal "/dev/dtracehelper")
@@ -238,10 +240,8 @@ check "install the new one as .crannog" ok sb mv "$WT/$T/new" "$WT/.crannog"
 check "delete the sibling" ok sb rm -r "$WT/$T"
 check "the new setup directory is in place" ok grep -q next "$WT/.crannog/config"
 check "create .crannog where it is missing" ok sb_wt "$LINKED" mkdir "$LINKED/.crannog"
-check "write another file in the worktree" fail sb touch "$WT/README"
-check "a sibling with another name" fail sb mkdir "$WT/.crannog.tmp-evil"
-check "a name that only starts with .crannog" fail sb mkdir "$WT/.crannogX"
-check ".crannog of a worktree that is not a parameter" fail sb touch "$LINKED/.crannog/a"
+check "write another file in the worktree" ok sb touch "$WT/README"
+check "a file in a worktree that is not a parameter" fail sb touch "$LINKED/.crannog/a"
 
 # --- 5. git ---------------------------------------------------------------------------
 
@@ -267,6 +267,32 @@ fi
 rm -rf -- "$TMP/crannog-spike6-diff.d"
 check "git commit (writes objects) with the git directory writable" ok \
   sb git -C "$WT" -c user.name=Spike -c user.email=spike@crannog.invalid commit -q --allow-empty -m second
+# ff_commit prints a commit on top of the HEAD of worktree $1 that adds the
+# file $2, made outside of the sandbox, as a crannog's branch would be.
+ff_commit() {
+  blob=$(echo ff | git -C "$1" hash-object -w --stdin)
+  tree=$({ git -C "$1" ls-tree HEAD; printf '100644 blob %s\t%s\n' "$blob" "$2"; } | git -C "$1" mktree)
+  git -C "$1" -c user.name=Spike -c user.email=spike@crannog.invalid commit-tree -p HEAD -m ff "$tree"
+}
+git -C "$WT" update-ref refs/remotes/spike/main "$(ff_commit "$WT" ff-main.txt)"
+check "git merge --ff-only updates the files of the worktree" ok \
+  sb git -C "$WT" merge -q --ff-only refs/remotes/spike/main
+check "the merged file is in the worktree" ok test -f "$WT/ff-main.txt"
+git -C "$WT" update-ref refs/remotes/spike/other "$(ff_commit "$LINKED" ff-other.txt)"
+check "git merge --ff-only in the linked worktree" ok \
+  sb_wt "$LINKED" git -C "$LINKED" merge -q --ff-only refs/remotes/spike/other
+check "the merged file is in the linked worktree" ok test -f "$LINKED/ff-other.txt"
+git -C "$WT" update-ref refs/remotes/spike/other2 "$(ff_commit "$LINKED" ff-other2.txt)"
+git -C "$WT" branch spike-b main
+git -C "$WT" update-ref refs/remotes/spike/b "$(ff_commit "$WT" ff-b.txt)"
+check "git fetch from . moves a branch that is not checked out" ok \
+  sb git -C "$WT" fetch -q --no-tags . refs/remotes/spike/b:refs/heads/spike-b
+check "git fetch from . refuses a branch checked out in another worktree" fail \
+  sb git -C "$WT" fetch -q --no-tags . refs/remotes/spike/other2:refs/heads/other
+git init -q --bare "$TMP/crannog-spike5-upstream.git"
+check "git push to a repository in the temporary directory" ok \
+  sb git -C "$WT" push -q "$TMP/crannog-spike5-upstream.git" refs/heads/main:refs/heads/main
+rm -rf -- "$TMP/crannog-spike5-upstream.git"
 
 # --- 6. The container CLI ---------------------------------------------------------------
 

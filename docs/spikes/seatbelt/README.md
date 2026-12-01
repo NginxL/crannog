@@ -15,10 +15,12 @@ crannog's profile and checks what they can and cannot do.
    "Operation not permitted" in the sandbox, and with another error
    outside of it if the file exists.
 3. **Nesting:** which profiles can be entered from inside the sandbox.
-4. **The setup directory:** `.crannog` can be replaced through
-   `.crannog.tmp-*`; nothing else in the worktree can be written.
+4. **The worktree:** `.crannog` can be replaced through
+   `.crannog.tmp-*`; the worktree is writable, another worktree is not.
 5. **git:** `status`, `remote`, `update-ref`, `ls-files`, `diff --no-index`
-   with and without a pager and `commit`, in a linked worktree too.
+   with and without a pager, `commit`, `merge --ff-only`, fetching into a
+   branch that is not checked out and `push` to a local repository, in a
+   linked worktree too.
 6. **The `container` CLI:** build, volume, network, create, start, exec
    with a pipe and with a terminal, stop and delete; a guest writing into
    mounts.
@@ -38,6 +40,10 @@ for the image build. Run it in a terminal: some checks need one.
 ```
 
 ## Result
+
+Not yet rerun since the worktree became writable as a whole (2026-12-01);
+the result below is from the profile that allowed only `.crannog` and
+`.crannog.tmp-*` in it.
 
 2026-11-14, macOS 27.2.1, `container` 1.6.1, Apple Git 2.54.0, Go 1.27.3,
 with `--go-test`: **63 passed, 0 failed.**

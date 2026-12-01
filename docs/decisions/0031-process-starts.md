@@ -11,8 +11,9 @@ to do:
 
 - The daemon of Apple Containers is not confined. `container` can delete
   any container, image or volume of the user and mount any host directory.
-- git may write in the common git directory and to the network. Seatbelt
-  cannot tell crannog's remote from the user's branches and remotes.
+- git may write in the common git directory, the current worktree and to
+  the network. Seatbelt cannot tell crannog's remote from the user's
+  branches and remotes.
 
 With commands built from free arguments all over the code, knowing what
 crannog makes these programs do means reviewing every call. The reviewer
@@ -35,6 +36,15 @@ should be able to read one file per program instead, as with package
   only remotes named `crannog-<slug>` with the URL `crannog::<slug>`. A
   value that becomes an argument of its own is refused if it starts with
   `-`, for git as for ssh's host name.
+- Two operations, which the user asks for by command, write the user's
+  branches ([ADR 0027](0027-cli-commands.md)): `crannog merge`
+  fast-forwards a local branch to a crannog's branch of the same name,
+  and `crannog push` pushes a branch to its upstream, read from
+  `branch.<branch>.remote` and `branch.<branch>.merge`. They name source
+  and destination as full refs (`refs/heads/…`, `refs/remotes/…`), so a
+  tag of the same name or the current branch cannot change what they
+  move. They never force and move nothing else: no tags, no submodules,
+  no squash or stash from the user's merge configuration.
 - A unit test fails if a file starts a process or opens a network
   connection and is not on a list of allowed files, each with a reason:
   it checks the imports of `os/exec`, `net`, `net/http` and
@@ -53,6 +63,10 @@ should be able to read one file per program instead, as with package
   `open`, which would open windows.
 
 ## Alternatives
+
+- **Leaving merging and pushing to git alone:** the user has to type the
+  crannog's remote, `crannog-<slug>`, which they cannot know; an alias
+  has no help and no completion.
 
 - **A rule on the calls instead of the imports:** a package could still
   hand out a command, and the place that runs it would decide its
@@ -81,4 +95,5 @@ should be able to read one file per program instead, as with package
   dependency is visible in `go.mod`
   ([ADR 0007](0007-go-dependencies.md)).
 - The programs themselves run others: git runs the remote helper, a
-  pager and the hooks of the user's repository. They inherit Seatbelt.
+  pager, the hooks of the user's repository and, for `crannog push`, the
+  user's ssh or credential helpers. They inherit Seatbelt.

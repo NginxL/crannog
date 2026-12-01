@@ -59,6 +59,23 @@ func TestLocateResolvesSymlinks(t *testing.T) {
 	assert.Equal(t, []string{".crannog"}, names(t, tmp, filepath.Join("real", "home")))
 }
 
+// A worktree that contains the home directory is refused: Seatbelt would
+// let crannog write all of the home directory.
+func TestLocateRefusesAWorktreeThatContainsTheHomeDirectory(t *testing.T) {
+	tmp, dir := testfs.TempRoot(t)
+	home := filepath.Join(dir, "home")
+	require.NoError(t, tmp.MkdirAll(filepath.Join("home", "repo"), 0o755))
+	t.Setenv("HOME", home)
+
+	for _, wt := range []string{home, dir} {
+		_, err := Locate(wt, "")
+		assert.ErrorContains(t, err, "contains the home directory", wt)
+	}
+	l, err := Locate(filepath.Join(home, "repo"), "")
+	require.NoError(t, err, "a worktree in the home directory")
+	assert.Equal(t, filepath.Join(home, "repo"), l.Worktree)
+}
+
 // Outside of a repository there is no worktree and no git directory.
 func TestLocateWithoutARepository(t *testing.T) {
 	_, dir := testfs.TempRoot(t)

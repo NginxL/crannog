@@ -27,14 +27,15 @@ no option to turn it off.
   | -------------- | -------------------------------------------------------------------- |
   | `CRANNOG_HOME` | `~/.crannog`                                                         |
   | `TEMP_DIR`     | the user's temporary directory (`$TMPDIR`)                           |
-  | `WORKTREE`     | in the current worktree: `.crannog` and `.crannog.tmp-*` only        |
+  | `WORKTREE`     | the current worktree, e.g. for [merge](merge.md)                     |
   | `GIT_DIR`      | the common git directory of the current repository                   |
   | `BUILDER_DIR`  | `~/Library/Application Support/com.apple.container/builder`          |
   | –              | `/dev/null`, `/dev/tty`, `/dev/ttys*`, `/dev/dtracehelper`           |
 
 - The locations are those of the working directory when the binary
   starts, with symlinks resolved. Outside of a repository there is no
-  worktree and no git directory to write to. `~/.crannog` is created
+  worktree and no git directory to write to. A worktree that is or
+  contains the home directory is an error. `~/.crannog` is created
   before entering if it is missing.
 - With `CRANNOG_SEATBELT` set, the binary does not enter again and runs
   the self-test: it tries to create `~/.crannog-sandbox-check`.

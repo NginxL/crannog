@@ -3,7 +3,6 @@ package seatbelt
 import (
 	_ "embed"
 	"io/fs"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -78,8 +77,12 @@ func TestProfilesAllowWritesOnlyInParametersAndDevices(t *testing.T) {
 
 		assert.Less(t, strings.Index(code, "(deny file-write*)"), strings.Index(code, "(allow file-write*"), name)
 		assert.Equal(t, 1, strings.Count(code, "(allow file-write*"), name)
-		for _, m := range regexp.MustCompile(`\((literal|subpath|regex) #?"([^"]*)"`).FindAllStringSubmatch(code, -1) {
-			assert.Regexp(t, `^\^?/dev/`, m[2], name)
+		// Every rule is a parameter's subpath or a path below /dev.
+		rules := regexp.MustCompile(`\((literal|subpath|regex) `).FindAllStringIndex(code, -1)
+		assert.NotEmpty(t, rules, name)
+		for _, r := range rules {
+			rule := code[r[0]:]
+			assert.Regexp(t, `^(\(subpath \(param "[A-Z_]+"\)\)|\((literal|regex) #?"\^?/dev/)`, rule, name)
 		}
 	}
 }
@@ -110,33 +113,4 @@ func parameters(profile string) []string {
 		names = append(names, m[1])
 	}
 	return names
-}
-
-// The rule for the worktree matches what hostfs creates there: the setup
-// directory and its temporary siblings, and nothing else.
-func TestProfileWorktreeRuleMatchesTheSetupDirectoryAndItsSiblings(t *testing.T) {
-	m := regexp.MustCompile(`\(regex-quote \(param "WORKTREE"\)\) "((?:[^"\\]|\\.)*)"`).FindStringSubmatch(profile)
-	require.NotNil(t, m)
-	// In the profile the pattern is a string: \\ stands for one backslash.
-	suffix := strings.ReplaceAll(m[1], `\\`, `\`)
-
-	root, dir := testfs.TempRoot(t)
-	require.NoError(t, root.Mkdir(".git", 0o755))
-	wt, err := hostfs.OpenWorktree(dir)
-	require.NoError(t, err)
-	defer wt.Close()
-	tmp, err := wt.NewSetupTemp()
-	require.NoError(t, err)
-	defer tmp.Remove()
-	rule := regexp.MustCompile("^" + regexp.QuoteMeta(dir) + suffix)
-
-	for _, name := range []string{hostfs.SetupDir, filepath.Join(hostfs.SetupDir, "config.yml")} {
-		assert.True(t, rule.MatchString(filepath.Join(dir, name)), name)
-	}
-	assert.True(t, rule.MatchString(tmp.Dir), tmp.Dir)
-	assert.True(t, rule.MatchString(filepath.Join(tmp.Dir, "old", "config.yml")))
-	for _, name := range []string{"README", ".crannogX", ".crannog.tmp-evil", ".crannog.tmp-", ".git", filepath.Join("sub", hostfs.SetupDir)} {
-		assert.False(t, rule.MatchString(filepath.Join(dir, name)), name)
-	}
-	assert.False(t, rule.MatchString(dir))
 }

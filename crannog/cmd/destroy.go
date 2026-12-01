@@ -15,7 +15,7 @@ var destroyCmd = &cobra.Command{
 containers, network, volumes, remote and state on the host. The image stays.
 
 Commits that are not in your repository and uncommitted changes in the
-crannog are lost: fetch what you want to keep first. crannog asks for
+crannog are lost: merge or fetch what you want to keep first. crannog asks for
 confirmation.`,
 	Args:              cobra.MaximumNArgs(1),
 	ValidArgsFunction: completeFirstArg(startBranches),

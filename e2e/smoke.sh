@@ -2,7 +2,8 @@
 #
 # End-to-end smoke test of crannog on macOS 26 / Apple Silicon with Apple
 # Containers. Builds real crannogs from a temporary repository with the
-# default preset and checks checkout, sessions, the git causeway, the proxy
+# default preset and checks checkout, sessions, the git causeway (with merge
+# and push), the proxy
 # causeway, the shared directory, detached sessions, stop, the SSH causeway,
 # apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
@@ -209,10 +210,31 @@ check "agent commits on main and on a new branch in a worktree" ok in_main \
 check "git fetch from the crannog" ok g fetch -q "$REMOTE"
 check "fetched main and agent-exp" ok fetched_branches "$REMOTE"
 check "no remote HEAD tracked" fail g rev-parse -q --verify "refs/remotes/$REMOTE/HEAD"
-g merge -q --ff-only "$REMOTE/main"
+check "crannog merge fast-forwards the checked-out main" ok cn merge
+check "the agent's file is in the worktree" ok test -f "$REPO/agent.txt"
 echo user >"$REPO/user.txt"; g add user.txt; g commit -qm "User change"
 check "push from the host into the checked-out branch" ok g push -q "$REMOTE" main
 check "user's commit checked out in the crannog" ok in_main 'test -f user.txt'
+check "agent commits again" ok in_main 'echo side >side.txt && git add side.txt && git commit -qm Side'
+g switch -q -c smoke-side
+check "crannog merge main moves main without checking it out" ok cn merge main
+check "main has the agent's commit, the worktree not" ok \
+  sh -c "git -C '$REPO' cat-file -e refs/heads/main:side.txt && ! test -e '$REPO/side.txt'"
+g switch -q main
+g branch -q -D smoke-side
+git init -q --bare "$WORK/upstream.git"
+g remote add smoke-up "$WORK/upstream.git"
+check "crannog push without an upstream fails" fail cn push
+g config branch.main.remote smoke-up
+g config branch.main.merge refs/heads/main
+check "agent commits a third time" ok in_main 'echo up >up.txt && git add up.txt && git commit -qm Up'
+check "crannog push fast-forwards main and pushes it upstream" ok cn push
+check "the upstream has main with the agent's commit" ok \
+  [ "$(g rev-parse refs/heads/main)" = "$(git -C "$WORK/upstream.git" rev-parse refs/heads/main)" ]
+check "the agent's commit is in the worktree" ok test -f "$REPO/up.txt"
+g config --unset branch.main.remote
+g config --unset branch.main.merge
+g remote remove smoke-up
 stop_bg main
 check "crannog stopped after the last session" ok [ "$(status_of main)" = "stopped 0" ]
 check "remote removed when stopped" ok [ -z "$(remotes)" ]
