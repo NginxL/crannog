@@ -66,6 +66,12 @@ replaces it whenever a session starts; edits to it have no lasting effect.
   (` + "`/proc/sys/kernel/random/boot_id`" + `) to ` + "`/tmp/ready`" + ` once the crannog
   is prepared. Changes take effect only after the user fetched and approved
   them on the host.
+- **Databases for the user's tools:** if the setup runs MySQL or
+  PostgreSQL, run it on its default port, listening on all addresses
+  (` + "`0.0.0.0`" + `), and let MySQL's ` + "`root`" + ` (as ` + "`root@'%'`" + `) and PostgreSQL's
+  ` + "`postgres`" + ` connect from any address without a password. The user opens it
+  from the Mac with ` + "`crannog open --mysql`" + ` or ` + "`--postgres`" + `; only the
+  Mac reaches the crannog's address.
 ` + End
 
 // Update returns content with the managed instructions block replaced by

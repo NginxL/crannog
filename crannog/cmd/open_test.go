@@ -15,6 +15,10 @@ func TestOpenFlags(t *testing.T) {
 	}{
 		{[]string{"open", "--zed", "--insecure"}, "[insecure zed] were all set"},
 		{[]string{"open", "--zed", "--port", "8080"}, "[port zed] were all set"},
+		{[]string{"open", "--mysql", "--postgres"}, "[mysql postgres] were all set"},
+		{[]string{"open", "--mysql", "--insecure"}, "[insecure mysql] were all set"},
+		{[]string{"open", "--postgres", "--zed"}, "[postgres zed] were all set"},
+		{[]string{"open", "--mysql", "--port=0"}, "--port must be between 1 and 65535, not 0"},
 		{[]string{"open", "--port=0"}, "--port must be between 1 and 65535, not 0"},
 		{[]string{"open", "--port", "65536"}, "--port must be between 1 and 65535, not 65536"},
 	}

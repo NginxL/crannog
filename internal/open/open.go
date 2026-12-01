@@ -101,3 +101,61 @@ func WebURL(insecure bool, ip netip.Addr, port uint16) string {
 	}
 	return u.String()
 }
+
+// Database is a kind of database server that crannog open connects a
+// database client to, by the convention of the managed instructions block:
+// on the default port, as the server's superuser without a password.
+type Database string
+
+// The databases crannog open knows.
+const (
+	MySQL    Database = "mysql"
+	Postgres Database = "postgres"
+)
+
+// DefaultPort returns the database's default port, 0 for an unknown one.
+func (d Database) DefaultPort() uint16 {
+	switch d {
+	case MySQL:
+		return 3306
+	case Postgres:
+		return 5432
+	}
+	return 0
+}
+
+// user returns the database's superuser, "" for an unknown one.
+func (d Database) user() string {
+	switch d {
+	case MySQL:
+		return "root"
+	case Postgres:
+		return "postgres"
+	}
+	return ""
+}
+
+// Database opens DatabaseURL(db, ip, port) in the app that macOS hands
+// the URL's scheme to, a database client.
+func (Opener) Database(db Database, ip netip.Addr, port uint16) error {
+	if db.user() == "" {
+		return fmt.Errorf("unknown database %q", db)
+	}
+	if !ip.IsValid() {
+		return fmt.Errorf("invalid address %s", ip)
+	}
+	if err := run(DatabaseURL(db, ip, port)); err != nil {
+		return fmt.Errorf("%w (is a database client installed?)", err)
+	}
+	return nil
+}
+
+// DatabaseURL returns <scheme>://<superuser>@<ip>:<port> of db, without
+// a password and a database, with db's default port if port is 0.
+func DatabaseURL(db Database, ip netip.Addr, port uint16) string {
+	if port == 0 {
+		port = db.DefaultPort()
+	}
+	u := url.URL{Scheme: string(db), User: url.User(db.user()), Host: netip.AddrPortFrom(ip, port).String()}
+	return u.String()
+}

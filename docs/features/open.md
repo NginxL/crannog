@@ -2,19 +2,22 @@
 
 - **Status:** Implemented
 - **Use cases:** [Work in a crannog with tools on the host](../use-cases/host-tools.md)
-- **Decisions:** [0027](../decisions/0027-cli-commands.md), [0030](../decisions/0030-seatbelt.md), [0031](../decisions/0031-process-starts.md), [0032](../decisions/0032-ssh-causeway.md)
+- **Decisions:** [0027](../decisions/0027-cli-commands.md), [0029](../decisions/0029-managed-instructions-block.md), [0030](../decisions/0030-seatbelt.md), [0031](../decisions/0031-process-starts.md), [0032](../decisions/0032-ssh-causeway.md)
 
 ## Summary
 
-Opens the running crannog of a branch in the browser, at its address, or
+Opens the running crannog of a branch in the browser, at its address,
 with `--zed` the repository in it in Zed, as a remote project over the
-[SSH causeway](ssh.md).
+[SSH causeway](ssh.md), or with `--mysql` or `--postgres` its database
+server in a database client.
 
 ## Usage
 
 ```sh
 crannog open [branch] [-i] [-p <port>] [-c]
 crannog open [branch] -z [-c]
+crannog open [branch] --mysql [-p <port>] [-c]
+crannog open [branch] --postgres [-p <port>] [-c]
 ```
 
 `branch` defaults to the checked-out branch and completes to the start
@@ -26,6 +29,8 @@ crannog open                          # https://<address>
 crannog open -i -p 8080               # http://<address>:8080
 crannog open feature/x --zed
 crannog open -cz                      # copies zed://ssh/… instead
+crannog open --mysql                  # mysql://root@<address>:3306
+crannog open --postgres -p 5433       # postgres://postgres@<address>:5433
 ```
 
 crannog prints the URL it opens. `--copy` (`-c`) copies it to the
@@ -34,6 +39,19 @@ answers in the crannog is up to its setup. `-i` is short for
 `--insecure`, `-p` for `--port`. `--zed` (`-z`) needs the
 `Include` of the SSH causeway in `~/.ssh/config`. Close the browser tab or
 the project in Zed; there is no command for it.
+
+### Databases
+
+`--mysql` and `--postgres` rely on a convention that the
+[managed instructions block](../glossary.md#managed-instructions-block)
+teaches the agents: the setup runs the server on its default port (3306,
+5432), listening on all addresses, and lets the superuser connect from any
+address without a password, MySQL's `root` as `root@'%'`, PostgreSQL's
+`postgres` (`trust` in `pg_hba.conf`). Only the Mac reaches the crannog's
+address. The URL names no database. macOS hands it to the app registered
+for `mysql://` or `postgres://`, e.g. TablePlus; for other clients,
+`--copy` the URL. Servers with other users or passwords are connected by
+hand, with the address from the URL.
 
 ### Zed's settings
 
@@ -78,6 +96,11 @@ add what the proxy's log shows.
      <url>` and opens nothing.
   4. Prints the URL, `https://<address>`, `http://` with `--insecure`,
      `:<port>` with `--port`, and runs `/usr/bin/open <url>`.
+- **Databases:** like the browser, with the database's default port
+  unless `--port` is given. It prints
+  `mysql://root@<address>:<port>` or
+  `postgres://postgres@<address>:<port>`, always with the port, and runs
+  `/usr/bin/open` with it.
 - **Zed:**
   1. The same checks as `crannog ssh`, with the same messages: the
      crannog exists and runs, its Host block exists, and `ssh -G` shows
@@ -92,7 +115,7 @@ add what the proxy's log shows.
 - **`--copy`** replaces only the last step: instead of running `open`,
   crannog puts the printed URL, without the newline, on the clipboard
   with `/usr/bin/pbcopy`. All checks stay.
-- If `open` fails, e.g. without Zed, the error names the URL and `open`'s
-  message.
-- `--zed` with `--insecure` or `--port`, and a port outside 1–65535, are
-  errors.
+- If `open` fails, e.g. without Zed or a database client, the error names
+  the URL and `open`'s message.
+- `--zed`, `--insecure`, `--mysql` and `--postgres` exclude each other;
+  `--zed` with `--port`, and a port outside 1–65535, are errors.

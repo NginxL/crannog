@@ -33,20 +33,9 @@ func (s WebServer) URL() string { return open.WebURL(s.insecure, s.ip, s.port) }
 // WebServer returns the server at the address of the running crannog of
 // a start branch, if something accepts connections there.
 func (m *Manager) WebServer(branchArg string, o WebOptions) (WebServer, error) {
-	t, err := m.crannogOf(branchArg)
+	ip, err := m.address(branchArg)
 	if err != nil {
 		return WebServer{}, err
-	}
-	st, err := m.status(t.names)
-	if err != nil {
-		return WebServer{}, err
-	}
-	if !st.running() {
-		return WebServer{}, errNotRunning(t.branch, "")
-	}
-	ip, err := netip.ParseAddr(st.crannog.IPv4On(t.names.Network))
-	if err != nil {
-		return WebServer{}, fmt.Errorf("the crannog of %s has no address on its network %s", t.branch, t.names.Network)
 	}
 	s := WebServer{insecure: o.Insecure, ip: ip, port: o.Port}
 	port := o.Port
@@ -56,10 +45,8 @@ func (m *Manager) WebServer(branchArg string, o WebOptions) (WebServer, error) {
 			port = 80
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), tcpCheckTimeout)
-	defer cancel()
-	if err := m.TCPChecker.Accepts(ctx, netip.AddrPortFrom(ip, port)); err != nil {
-		return WebServer{}, fmt.Errorf("nothing answers on %s", s.URL())
+	if err := m.checkAnswers(netip.AddrPortFrom(ip, port), s.URL()); err != nil {
+		return WebServer{}, err
 	}
 	return s, nil
 }
@@ -67,6 +54,72 @@ func (m *Manager) WebServer(branchArg string, o WebOptions) (WebServer, error) {
 // OpenWeb opens a crannog's server in the browser.
 func (m *Manager) OpenWeb(s WebServer) error {
 	return m.Opener.Web(s.insecure, s.ip, s.port)
+}
+
+// DatabaseServer is a database server in a running crannog that accepts
+// connections.
+type DatabaseServer struct {
+	db   open.Database
+	ip   netip.Addr
+	port uint16
+}
+
+// URL returns the server's URL for a database client.
+func (s DatabaseServer) URL() string { return open.DatabaseURL(s.db, s.ip, s.port) }
+
+// DatabaseServer returns the database server at the address of the
+// running crannog of a start branch, on port or by default the database's
+// default port, if something accepts connections there.
+func (m *Manager) DatabaseServer(branchArg string, db open.Database, port uint16) (DatabaseServer, error) {
+	ip, err := m.address(branchArg)
+	if err != nil {
+		return DatabaseServer{}, err
+	}
+	if port == 0 {
+		port = db.DefaultPort()
+	}
+	s := DatabaseServer{db: db, ip: ip, port: port}
+	if err := m.checkAnswers(netip.AddrPortFrom(ip, port), s.URL()); err != nil {
+		return DatabaseServer{}, err
+	}
+	return s, nil
+}
+
+// OpenDatabase opens a crannog's database server in a database client.
+func (m *Manager) OpenDatabase(s DatabaseServer) error {
+	return m.Opener.Database(s.db, s.ip, s.port)
+}
+
+// address returns the address of the running crannog of a start branch on
+// its network, which the Mac reaches.
+func (m *Manager) address(branchArg string) (netip.Addr, error) {
+	t, err := m.crannogOf(branchArg)
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	st, err := m.status(t.names)
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	if !st.running() {
+		return netip.Addr{}, errNotRunning(t.branch, "")
+	}
+	ip, err := netip.ParseAddr(st.crannog.IPv4On(t.names.Network))
+	if err != nil {
+		return netip.Addr{}, fmt.Errorf("the crannog of %s has no address on its network %s", t.branch, t.names.Network)
+	}
+	return ip, nil
+}
+
+// checkAnswers returns an error naming url unless something accepts a TCP
+// connection on addr within tcpCheckTimeout.
+func (m *Manager) checkAnswers(addr netip.AddrPort, url string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), tcpCheckTimeout)
+	defer cancel()
+	if err := m.TCPChecker.Accepts(ctx, addr); err != nil {
+		return fmt.Errorf("nothing answers on %s", url)
+	}
+	return nil
 }
 
 // ZedProject is the repository in a running crannog that the user's ssh

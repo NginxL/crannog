@@ -22,7 +22,9 @@ user's own instructions. The host must not write there
   `AGENTS.md`, [ADR 0028](0028-agents-in-the-default-image.md)). It explains
   the crannog: commit to return results, `origin` has no URL, network only
   via the proxy's allowlist, `sudo` is available, `/shared` belongs to the
-  agents if it exists ([ADR 0035](0035-shared-directory.md)), how `.crannog/` works.
+  agents if it exists ([ADR 0035](0035-shared-directory.md)), how `.crannog/` works,
+  and how to run MySQL or PostgreSQL so that `crannog open --mysql` or
+  `--postgres` reaches it ([ADR 0027](0027-cli-commands.md)).
 - **Updated before every session:** crannog replaces the block to match its
   version, adds it if missing, and leaves the rest of the file alone.
 - **Written by the crannog:** crannog reads each instruction file with

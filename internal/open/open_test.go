@@ -61,6 +61,25 @@ func TestWebURL(t *testing.T) {
 	assert.Equal(t, "https://[fd00::5]:8080", WebURL(false, netip.MustParseAddr("fd00::5"), 8080))
 }
 
+func TestDatabase(t *testing.T) {
+	fakeOpen(t, `[ "$*" = "mysql://root@192.168.64.5:3306" ] || exit 99`)
+	require.NoError(t, Opener{}.Database(MySQL, netip.MustParseAddr("192.168.64.5"), 0))
+	assert.ErrorContains(t, Opener{}.Database(MySQL, netip.Addr{}, 0), "invalid address")
+	assert.ErrorContains(t, Opener{}.Database("oracle", netip.MustParseAddr("192.168.64.5"), 0), `unknown database "oracle"`)
+
+	fakeOpen(t, `echo "No application knows how to open URL postgres://postgres@192.168.64.5:5432" >&2; exit 1`)
+	assert.EqualError(t, Opener{}.Database(Postgres, netip.MustParseAddr("192.168.64.5"), 0),
+		"cannot open postgres://postgres@192.168.64.5:5432: No application knows how to open URL postgres://postgres@192.168.64.5:5432 (is a database client installed?)")
+}
+
+func TestDatabaseURL(t *testing.T) {
+	ip := netip.MustParseAddr("192.168.64.5")
+	assert.Equal(t, "mysql://root@192.168.64.5:3306", DatabaseURL(MySQL, ip, 0))
+	assert.Equal(t, "mysql://root@192.168.64.5:3307", DatabaseURL(MySQL, ip, 3307))
+	assert.Equal(t, "postgres://postgres@192.168.64.5:5432", DatabaseURL(Postgres, ip, 0))
+	assert.Equal(t, "postgres://postgres@[fd00::5]:5433", DatabaseURL(Postgres, netip.MustParseAddr("fd00::5"), 5433))
+}
+
 // Tests never run a program outside the temporary directory, like the
 // real open.
 func TestOpenOutsideTheTempDirIsRefused(t *testing.T) {

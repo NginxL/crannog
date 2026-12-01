@@ -77,6 +77,8 @@ type Opener interface {
 	ZedSSH(host, dir string) error
 	// Web opens open.WebURL(insecure, ip, port) in the browser.
 	Web(insecure bool, ip netip.Addr, port uint16) error
+	// Database opens open.DatabaseURL(db, ip, port) in a database client.
+	Database(db open.Database, ip netip.Addr, port uint16) error
 }
 
 // TCPChecker checks addresses for crannog open (package tcpcheck).

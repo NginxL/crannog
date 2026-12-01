@@ -7,8 +7,9 @@
 
 The user works on the code in a crannog with the tools of their Mac: an
 editor with remote development (Zed, later JetBrains Gateway or VS Code),
-a terminal multiplexer (herdr, Rex) or plain `ssh`, while the agent keeps
-working in the same crannog.
+a terminal multiplexer (herdr, Rex) or plain `ssh`, and looks into the
+app in the browser and its database with a database client, while the
+agent keeps working in the same crannog.
 
 ## Scenario
 

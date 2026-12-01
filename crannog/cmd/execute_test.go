@@ -26,11 +26,9 @@ func resetFlags() {
 	rootCmd.SetOut(nil)
 	rootCmd.SetErr(nil)
 	rootCmd.SetArgs(nil)
-	openZed, openInsecure, openPort, openCopy = false, false, 0, false
+	openZed, openInsecure, openPort, openCopy, openMySQL, openPostgres = false, false, 0, false, false, false
 	sshHost, sshPath, sshHostPath, sshCopy = false, false, false, false
-	for _, c := range []string{"zed", "insecure", "port", "copy"} {
-		openCmd.Flags().Lookup(c).Changed = false
-	}
+	openCmd.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
 	for _, c := range []string{"host", "path", "hostpath", "copy"} {
 		sshCmd.Flags().Lookup(c).Changed = false
 	}
