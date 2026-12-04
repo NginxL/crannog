@@ -13,7 +13,7 @@ One file per feature (`short-name.md`), listed here.
 | [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |
 | [merge](merge.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Fast-forward a branch to its running crannog    |
-| [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser or Zed    |
+| [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser, Zed or a database client |
 | [preset list](preset-list.md)                 | Implemented | –                                                  | List bundled and user presets                   |
 | [preset publish](preset-publish.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Write a preset to `.crannog/`                   |
 | [push](push.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `merge`, then push the branch like `git push`    |

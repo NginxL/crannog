@@ -29,7 +29,8 @@ the state, it does without a command.
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
-  | `crannog open [branch] -z [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
+  | `crannog open [branch] --zed [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
+  | `crannog open [branch] --mysql` / `--postgres` [`-p <port>`] [`-c`] | Opens the database server in the running crannog of `branch` in a database client, or copies the URL |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
   | `crannog preset add [name]` | Saves the repository's `.crannog/` as a user preset |
   | `crannog preset list` | Lists all presets, bundled and user |
@@ -67,10 +68,21 @@ the state, it does without a command.
   macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
   address on its internal network, which the Mac reaches (`https://`, or
   `http://` with `--insecure`/`-i`, `--port`/`-p` for another port), or in Zed with
-  `--zed`/`-z` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`).
-  Before the browser opens, crannog checks that something accepts a TCP
-  connection there and fails otherwise; the server is the setup's
-  business. `open` prints the URL; `--copy`/`-c` copies it instead of
+  `--zed` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`),
+  or in a database client with `--mysql` or `--postgres`
+  (`mysql://root@…:3306`, `postgres://postgres@…:5432`, `--port` for
+  another port). Before the browser or the database client opens, crannog
+  checks that something accepts a TCP connection there and fails
+  otherwise; the server is the setup's business.
+- **Databases by a fixed convention:** `--mysql` and `--postgres` connect
+  as the server's superuser without a password, MySQL's `root` and
+  PostgreSQL's `postgres`, which exists without setup. The managed
+  instructions block ([ADR 0029](0029-managed-instructions-block.md))
+  tells agents to set up database servers that way, whenever they add one
+  to the setup, and to keep them so when they check or restart them:
+  default port, all addresses, that user without a password. Only the Mac reaches the
+  crannog's address, so a database open to it is acceptable for
+  development. The URL names no database; the client shows them all. `open` prints the URL; `--copy`/`-c` copies it instead of
   opening it, after the same checks. Tools without such a URL are connected by hand with
   `ssh --host`. There are no commands to close a tool: that is done in
   the tool.
@@ -169,6 +181,16 @@ the state, it does without a command.
 - **Zed's command line tool `zed` for `open --zed`:** it starts Zed in a
   way that fails in any sandbox, Seatbelt too. `open --zed` opens Zed's
   URL with macOS's `open` instead.
+- **Shorthands for `--zed`, `--mysql` and `--postgres`:** `-p` is taken
+  by `--port`, so `--postgres` has no obvious letter; none of the three
+  has one, so they stay alike.
+- **Flags for a database's user and password (e.g. Laravel Sail's
+  `sail:password`):** `--mysql` would need them on every call, and a
+  password would end up in the URL and the shell's history. A setup can
+  create other users next to the convention's.
+- **`--pgsql` (Laravel's name):** `--postgres` matches the URL scheme.
+- **`root` for PostgreSQL too:** PostgreSQL has no such user; the setup
+  would have to create it.
 - **Opening the browser without checking for a server:** the browser
   would show its own error page or wait, without saying why.
 - **Completing only running crannogs for `stop`, `merge`, `push`, `ssh`

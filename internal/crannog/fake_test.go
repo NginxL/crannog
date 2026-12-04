@@ -338,6 +338,11 @@ func (f *fakeOpener) Web(insecure bool, ip netip.Addr, port uint16) error {
 	return nil
 }
 
+func (f *fakeOpener) Database(db open.Database, ip netip.Addr, port uint16) error {
+	f.opened = append(f.opened, open.DatabaseURL(db, ip, port))
+	return nil
+}
+
 // fakeTCPChecker records the checked addresses; answers says whether
 // something accepts connections there.
 type fakeTCPChecker struct {

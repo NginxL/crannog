@@ -321,14 +321,14 @@ if ssh -G "$SSH_HOST" 2>/dev/null | grep -q '^proxycommand .* ssh-proxy '; then
   check "crannog ssh passes the arguments unchanged" ok has '^\[a b\]\[\$HOME\]$' cn ssh -- printf '[%s]' 'a b' '$HOME'
   check "crannog ssh exits with the command's exit code" ok ssh_exit_code
   CLIPBOARD="$(pbpaste 2>/dev/null || true)"
-  copied_zed() { cn open -cz >/dev/null && [ "$(pbpaste)" = "zed://ssh/$SSH_HOST$REPO_IN" ]; }
-  check "crannog open -cz copies Zed's URL without opening Zed" ok copied_zed
+  copied_zed() { cn open -c --zed >/dev/null && [ "$(pbpaste)" = "zed://ssh/$SSH_HOST$REPO_IN" ]; }
+  check "crannog open -c --zed copies Zed's URL without opening Zed" ok copied_zed
   printf '%s' "$CLIPBOARD" | pbcopy
 else
   info "~/.ssh/config does not include crannog's config"
   check "crannog ssh names the Include line" ok has 'Include ~/.crannog/ssh/config' cn ssh -- true
   check "crannog open --zed names the Include line" ok has 'Include ~/.crannog/ssh/config' cn open --zed
-  check "crannog open -cz names the Include line too" ok has 'Include ~/.crannog/ssh/config' cn open -cz
+  check "crannog open -c --zed names the Include line too" ok has 'Include ~/.crannog/ssh/config' cn open -c --zed
 fi
 check "ssh runs as agent" ok in_ssh '[ "$(id -un)" = agent ]'
 check "the session has the proxy variables and the image's PATH" ok in_ssh \
