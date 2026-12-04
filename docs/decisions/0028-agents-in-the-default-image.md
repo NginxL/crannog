@@ -38,8 +38,11 @@ start need the network through the proxy and must trust the crannog's CA.
   (`Defaults env_keep`), so `sudo apt-get` works through the proxy. apt
   sources stay as Debian ships them, with `http://`: the proxy applies the
   allowlist to plain HTTP, and apt verifies package signatures.
-- **Default allowlist:** the agents' hosts, `registry.npmjs.org` and
-  `deb.debian.org`. GitHub and telemetry hosts are not included.
+- **Default allowlist:** the agents' hosts, `registry.npmjs.org`,
+  `deb.debian.org`, and what Zed needs to run agents over ACP and language
+  servers in the crannog ([open](../features/open.md)): the ACP agent
+  registry, `github.com` with its release download host, and SchemaStore.
+  Telemetry hosts are not included.
 
 The [spike of the default image](../spikes/agents-default-image/README.md)
 confirmed this on Apple Containers, including Claude Code calling OpenCode;
@@ -53,6 +56,8 @@ a [later spike](../spikes/default-image-and-network/README.md) confirmed
   rebuilt.
 - **Switching apt sources to `https://`:** works too, but changes the image
   without adding security.
+- **Release download host without `github.com`:** release downloads start
+  at `github.com` and redirect, so the download host alone does not work.
 
 ## Consequences
 
@@ -67,3 +72,5 @@ a [later spike](../spikes/default-image-and-network/README.md) confirmed
   outside the volumes; they are lost when the crannog is rebuilt.
 - Agents need the allowlisted hosts; whatever they reach beyond is denied and
   shows up in the proxy's log.
+- Agents can read everything public on GitHub, but without credentials
+  they cannot write to it.
