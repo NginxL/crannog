@@ -44,7 +44,8 @@ the project in Zed; there is no command for it.
 
 `--mysql` and `--postgres` rely on a convention that the
 [managed instructions block](../glossary.md#managed-instructions-block)
-teaches the agents: the setup runs the server on its default port (3306,
+teaches the agents, for every database server they add to the setup and
+whenever they check or restart one: the server runs on its default port (3306,
 5432), listening on all addresses, and lets the superuser connect from any
 address without a password, MySQL's `root` as `root@'%'`, PostgreSQL's
 `postgres` (`trust` in `pg_hba.conf`). Only the Mac reaches the crannog's

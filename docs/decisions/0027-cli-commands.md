@@ -76,8 +76,9 @@ the state, it does without a command.
   as the server's superuser without a password, MySQL's `root` and
   PostgreSQL's `postgres`, which exists without setup. The managed
   instructions block ([ADR 0029](0029-managed-instructions-block.md))
-  tells agents to build database servers that way: default port, all
-  addresses, that user without a password. Only the Mac reaches the
+  tells agents to set up database servers that way, whenever they add one
+  to the setup, and to keep them so when they check or restart them:
+  default port, all addresses, that user without a password. Only the Mac reaches the
   crannog's address, so a database open to it is acceptable for
   development. The URL names no database; the client shows them all. `open` prints the URL; `--copy`/`-c` copies it instead of
   opening it, after the same checks. Tools without such a URL are connected by hand with
