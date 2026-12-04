@@ -66,6 +66,7 @@ next one open. Directories a guest can write to are covered by
   ([ADR 0031](0031-process-starts.md)).
 - The kernel enforces the anchors as well, more coarsely and for the
   programs crannog runs too, and on macOS it confines the tests
-  ([ADR 0030](0030-seatbelt.md)). In the worktree it allows all files,
-  as git updates them for `crannog merge`: that crannog's own code
-  touches only `.crannog/` there is up to this package.
+  ([ADR 0030](0030-seatbelt.md)). In the worktree, the kernel lets
+  crannog write any file, as git updates the checked-out files for
+  `crannog merge`. There, only `hostfs` ensures that crannog's own code
+  writes nothing outside `.crannog/`.
