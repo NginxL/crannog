@@ -41,12 +41,8 @@ for the image build. Run it in a terminal: some checks need one.
 
 ## Result
 
-Not yet rerun since the worktree became writable as a whole (2026-12-01);
-the result below is from the profile that allowed only `.crannog` and
-`.crannog.tmp-*` in it.
-
-2026-11-14, macOS 27.2.1, `container` 1.6.1, Apple Git 2.54.0, Go 1.27.3,
-with `--go-test`: **63 passed, 0 failed.**
+2026-12-04, macOS 27.2.1, `container` 1.7.1, Apple Git 2.54.0, Go 1.27.3,
+with `--go-test`: **68 passed, 0 failed.**
 
 - `go test ./...` and `go vet ./...` pass with only the temporary
   directory and the build cache writable, once the modules are in the
