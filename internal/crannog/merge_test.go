@@ -115,6 +115,12 @@ func TestPush(t *testing.T) {
 	upstream := filepath.Join(parent, "upstream.git")
 	testgit.Git(t, f.dir, "remote", "add", "origin", upstream)
 	testgit.Git(t, f.dir, "config", "branch.main.remote", "origin")
+
+	// Nor with an upstream of another name on the same remote.
+	testgit.Git(t, f.dir, "config", "branch.main.merge", "refs/heads/trunk")
+	assert.ErrorContains(t, f.m.Push(""), "not a branch of the same name")
+	assert.Empty(t, testgit.Git(t, f.dir, "for-each-ref", "refs/remotes/"+tg.names.Remote))
+
 	testgit.Git(t, f.dir, "config", "branch.main.merge", "refs/heads/main")
 
 	require.NoError(t, f.m.Push(""), f.out.String())

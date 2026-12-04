@@ -81,11 +81,13 @@ the state, it does without a command.
   out in the current worktree, `git merge --ff-only` also updates its
   files; otherwise only the branch moves, and git refuses a branch that
   is checked out in another worktree.
-- **`push`** finds where `git push` would push `branch`: its push remote
-  (`branch.<branch>.pushRemote`, `remote.pushDefault`), as in a fork,
-  under the same name, or its upstream. Then it does `merge` and pushes
-  there, never with force. Without a push remote and an upstream it
-  changes nothing; crannog never sets either
+- **`push`** finds the remote `git push` would push `branch` to: its
+  push remote (`branch.<branch>.pushRemote`, `remote.pushDefault`), as
+  in a fork, or the remote of its upstream. Then it does `merge` and
+  pushes `branch` there under its own name, never with force. Like
+  `git push` by default (`push.default=simple`), it refuses if the
+  upstream on that remote has another name. Without a push remote and
+  an upstream it changes nothing; crannog never sets either
   ([ADR 0015](0015-git-causeway.md)).
 - **`stop`** asks nothing. Stopping a crannog after its last session stays
   implicit.
@@ -147,6 +149,11 @@ the state, it does without a command.
 - **`push` always to the upstream:** in a fork, the upstream is the
   original repository; a user who may write there would publish the
   agent's branch in the wrong place.
+- **`push` to the upstream's branch when it has another name**, as
+  `push.default=upstream` does: a feature branch created from
+  `origin/main` tracks `main`, and the agent's work would land on `main`
+  without review. Following `push.default` would mean reimplementing
+  each of its modes for one rarely wanted case.
 - **`merge` with a merge commit or a rebase when the branches diverged:**
   crannog would make commits of its own in the user's branch.
 - **Tools under `ssh` (`crannog ssh zed`):** would show that they need SSH,

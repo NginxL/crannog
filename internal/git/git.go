@@ -220,55 +220,53 @@ func HasRemoteBranch(dir, remote, branch string) (bool, error) {
 	return err == nil, err
 }
 
-// PushDestination returns where a local branch is pushed, as git push
-// decides it without settings of crannog's own: the remote from
-// branch.<branch>.pushRemote, else remote.pushDefault, else the
-// upstream's branch.<branch>.remote. The ref is the upstream's
-// branch.<branch>.merge if the branch is pushed to its upstream's remote,
-// else the branch of the same name, as in a fork. Without any of them, or
-// with a remote that is not configured, it fails.
-func PushDestination(dir, branch string) (remote, ref string, err error) {
+// PushRemote returns the remote a local branch is pushed to, as git push
+// decides it without settings of crannog's own: branch.<branch>.pushRemote,
+// else remote.pushDefault, else the upstream's branch.<branch>.remote. The
+// branch is pushed under its own name. Like git push by default
+// (push.default=simple), it refuses a branch whose upstream on that remote
+// has another name: a feature branch started from origin/main would
+// otherwise land on main. Without a push remote and an upstream, or with a
+// remote that is not configured, it fails.
+func PushRemote(dir, branch string) (string, error) {
 	if err := branchName(branch); err != nil {
-		return "", "", err
+		return "", err
 	}
 	upstream, hasUpstream, err := Config(dir, "branch."+branch+".remote")
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	merge, hasMerge, err := Config(dir, "branch."+branch+".merge")
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
+	hasUpstream = hasUpstream && hasMerge
 	remote, ok, err := Config(dir, "branch."+branch+".pushRemote")
 	if err == nil && !ok {
 		remote, ok, err = Config(dir, "remote.pushDefault")
 	}
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	if !ok {
-		remote, ok = upstream, hasUpstream && hasMerge
+		remote, ok = upstream, hasUpstream
 	}
 	if !ok {
-		return "", "", fmt.Errorf("%s has no upstream branch and no push remote; set one with: git branch --set-upstream-to=<remote>/<branch> %s", branch, branch)
+		return "", fmt.Errorf("%s has no upstream branch and no push remote; set one with: git branch --set-upstream-to=<remote>/<branch> %s", branch, branch)
 	}
 	if err := argument("remote", remote); err != nil {
-		return "", "", err
+		return "", err
 	}
 	if _, ok, err := Config(dir, "remote."+remote+".url"); err != nil || !ok {
 		if err == nil {
 			err = fmt.Errorf("%s is pushed to %s, which is not a configured remote", branch, remote)
 		}
-		return "", "", err
+		return "", err
 	}
-	ref = "refs/heads/" + branch
-	if hasUpstream && hasMerge && remote == upstream {
-		ref = merge
+	if hasUpstream && remote == upstream && merge != "refs/heads/"+branch {
+		return "", fmt.Errorf("the upstream of %s on %s is %s, not a branch of the same name; crannog pushes only under the same name, like git push", branch, remote, merge)
 	}
-	if !strings.HasPrefix(ref, "refs/heads/") {
-		return "", "", fmt.Errorf("the upstream of %s is not a branch: %s", branch, ref)
-	}
-	return remote, ref, nil
+	return remote, nil
 }
 
 // Config returns the value of a configuration key and whether it is set.
@@ -490,16 +488,17 @@ func FastForward(dir, remote, branch string, out io.Writer) error {
 	return nil
 }
 
-// PushBranch pushes a local branch to its push destination (see
-// PushDestination), never with force, and nothing else: no tags, no
+// PushBranch pushes a local branch under its own name to its push remote
+// (see PushRemote), never with force, and nothing else: no tags, no
 // submodules. git's output goes to out.
 func PushBranch(dir, branch string, out io.Writer) error {
-	remote, ref, err := PushDestination(dir, branch)
+	remote, err := PushRemote(dir, branch)
 	if err != nil {
 		return err
 	}
+	ref := "refs/heads/" + branch
 	return runTo(out, dir, "push", "--no-follow-tags", "--recurse-submodules=no",
-		remote, "refs/heads/"+branch+":"+ref)
+		remote, ref+":"+ref)
 }
 
 // runTo runs git in dir with its output going to out.

@@ -6,8 +6,9 @@
 
 ## Summary
 
-Does what [merge](merge.md) does, then pushes the branch where `git push`
-would push it: to its push remote, as in a fork, or to its upstream.
+Does what [merge](merge.md) does, then pushes the branch under its own
+name where `git push` would push it: to its push remote, as in a fork, or
+to the remote of its upstream.
 
 ## Usage
 
@@ -19,17 +20,18 @@ crannog push [branch]
 
 ## Behavior
 
-1. Finds the destination, like `git push`:
-   - the remote: `branch.<b>.pushRemote`, else `remote.pushDefault`, else
-     the upstream's `branch.<b>.remote`;
-   - the branch on it: the upstream's `branch.<b>.merge` if the remote is
-     the upstream's, else `refs/heads/<b>`, e.g. in a fork.
+1. Finds the remote, like `git push`: `branch.<b>.pushRemote`, else
+   `remote.pushDefault`, else the upstream's `branch.<b>.remote`.
 
    Fails before anything changes without a push remote and without an
-   upstream, if the remote is not a configured remote (e.g. `.`) or the
-   upstream is not a branch. crannog never sets either.
+   upstream, or if the remote is not a configured remote (e.g. `.`).
+   crannog never sets either. Like `git push` by default
+   (`push.default=simple`), it also fails if the remote is the
+   upstream's and the upstream (`branch.<b>.merge`) is not `b` itself,
+   e.g. for a branch created from `origin/main`: the agent's work would
+   land on `main`. Push such a branch with git itself.
 2. Does [merge](merge.md).
-3. Pushes: `git push --no-follow-tags --recurse-submodules=no <remote> refs/heads/<b>:<branch on it>`,
+3. Pushes: `git push --no-follow-tags --recurse-submodules=no <remote> refs/heads/<b>:refs/heads/<b>`,
    never with force, whatever branch is checked out and whatever
    `push.default` or `push.followTags` say.
 

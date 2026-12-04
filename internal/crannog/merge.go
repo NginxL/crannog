@@ -2,7 +2,6 @@ package crannog
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/hettiger/crannog/internal/git"
 	"github.com/hettiger/crannog/internal/ui"
@@ -20,21 +19,22 @@ func (m *Manager) Merge(branchArg string) error {
 }
 
 // Push merges like Merge, then pushes the start branch where git push
-// would push it: to its push remote or its upstream (crannog push). A
-// branch without either fails before anything changes.
+// would push it: under its own name to its push remote or the remote of its
+// upstream (crannog push). A branch without either, or whose upstream on
+// that remote has another name, fails before anything changes.
 func (m *Manager) Push(branchArg string) error {
 	t, err := m.mergeTarget(branchArg)
 	if err != nil {
 		return err
 	}
-	remote, ref, err := git.PushDestination(m.Repo.Dir, t.branch)
+	remote, err := git.PushRemote(m.Repo.Dir, t.branch)
 	if err != nil {
 		return err
 	}
 	if err := m.merge(t); err != nil {
 		return err
 	}
-	destination := remote + "/" + strings.TrimPrefix(ref, "refs/heads/")
+	destination := remote + "/" + t.branch
 	return m.UI.StepWithOutput("Pushing "+ui.Branch(t.branch)+" to "+destination, "Pushed "+ui.Branch(t.branch)+" to "+destination, func() error {
 		return git.PushBranch(m.Repo.Dir, t.branch, m.UI.Out)
 	})
