@@ -387,7 +387,8 @@ wait "$BG" 2>/dev/null
 check "rebuilt crannog stays stopped" ok [ "$(status_of main)" = "stopped 0" ]
 check "new env after the rebuild" ok in_main '[ "$SMOKE_VAR" = from-config ]'
 check "repository survived the rebuild" ok in_main 'test -f agent.txt && git rev-parse -q --verify agent-exp'
-check "git causeway works after the rebuild" ok in_main 'git log --oneline -1 | grep -q "User change"'
+check "git causeway works after the rebuild" ok \
+  in_main "[ \"\$(git rev-parse HEAD)\" = $(g rev-parse refs/heads/main) ]"
 
 g add .crannog; g commit -qm "Add crannog setup"
 check "committed setup: same content, no question" ok has 'up to date' cn apply
