@@ -405,7 +405,9 @@ func RemoveRemote(dir, name, url string) error {
 // PushToCrannog pushes the repository to a new crannog: all branches as
 // origin/*, all tags, and the start branch as a local branch, like in a
 // fresh clone (ADR 0015). It pushes to the URL, not to a configured
-// remote, and never with force. git's output goes to out.
+// remote, never with force and never submodules, which the user's
+// push.recurseSubmodules could push to their own remotes. git's output
+// goes to out.
 func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	if _, err := crannogURL(url); err != nil {
 		return err
@@ -413,7 +415,7 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	if branch == "" {
 		return errors.New("git: no branch to push")
 	}
-	cmd := command(dir, "push", "--quiet", url,
+	cmd := command(dir, "push", "--quiet", "--recurse-submodules=no", url,
 		"refs/heads/*:refs/remotes/origin/*",
 		"refs/tags/*:refs/tags/*",
 		"refs/heads/"+branch+":refs/heads/"+branch)

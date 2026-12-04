@@ -366,6 +366,26 @@ func TestRefreshCrannogWithoutTags(t *testing.T) {
 	assert.Empty(t, testgit.Git(t, c, "for-each-ref", "refs/tags/"))
 }
 
+// The transfer and the refresh never push submodules, whatever the
+// user's push.recurseSubmodules says: with check, git would refuse a
+// submodule commit its remote lacks, with on-demand push it there.
+func TestPushingToACrannogIgnoresSubmodules(t *testing.T) {
+	sub := testgit.Init(t)
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "-c", "protocol.file.allow=always", "submodule", "add", "-q", sub, "sub")
+	testgit.Git(t, dir, "commit", "-q", "-m", "Add sub")
+	// A commit in the submodule that its remote does not have.
+	commit(t, filepath.Join(dir, "sub"), "local")
+	testgit.Git(t, dir, "add", "sub")
+	testgit.Git(t, dir, "commit", "-q", "-m", "Move sub")
+	testgit.Git(t, dir, "config", "push.recurseSubmodules", "check")
+
+	c := transferredCrannog(t, dir)
+	commit(t, dir, "host")
+	require.NoError(t, RefreshCrannog(dir, url, &bytes.Buffer{}))
+	assert.Equal(t, testgit.Git(t, dir, "rev-parse", "HEAD"), testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
+}
+
 func TestPushBranchToUpstream(t *testing.T) {
 	dir := testgit.Init(t)
 	parent := t.TempDir()

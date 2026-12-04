@@ -54,7 +54,8 @@ branches.
    crannog, starts them, adds the remote `crannog-<slug>`, initializes the
    repository at `/work/<host path>` and pushes all branches as `origin/*`,
    all tags and the start branch directly to the crannog URL, ignoring a
-   remote's separate `pushurl`. On failure, everything created is removed
+   remote's separate `pushurl`, and never submodules, whatever
+   `push.recurseSubmodules` says. On failure, everything created is removed
    again; if that fails in part, the host state stays and the next checkout
    tries again. A declined approval or a failed build leaves no host
    directory behind, so `crannog destroy` reports that there is no
