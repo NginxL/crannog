@@ -30,9 +30,12 @@ Used automatically. `crannog preset publish default` writes it to
   Allowlist: `*.anthropic.com`, `*.claude.ai`, `*.claude.com`,
   `*.openai.com`, `*.chatgpt.com`, `opencode.ai`, `models.opencode.ai`,
   `pi.dev`, `registry.npmjs.org`, `deb.debian.org` (also serves Debian's
-  security updates). The [secret](secret.md) rule for Claude Code's
-  subscription token, with `require_tls: true`: Claude Code needs the
-  secret `claude-subscription-token`
+  security updates), `cdn.agentclientprotocol.com` (Zed's ACP agent
+  registry), `github.com` and `release-assets.githubusercontent.com`
+  (release downloads, e.g. of ACP agents), `www.schemastore.org` (schemas
+  for JSON and YAML language servers). The [secret](secret.md) rule for
+  Claude Code's subscription token, with `require_tls: true`: Claude Code
+  needs the secret `claude-subscription-token`
   ([example](secret.md#example-claude-codes-subscription-token)); a login
   with `/login` does not work while the placeholder is set.
 - **`container/`:** Debian trixie with the four agents, Node.js 24 and
