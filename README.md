@@ -49,6 +49,25 @@ builds both binaries into `dist/`.
 For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion
 works for the alias too.
 
+## Before the first session: Claude Code's token
+
+**Without this step, every request of Claude Code fails as
+unauthorized.** The default setup keeps Claude Code's subscription token
+out of the crannogs: Claude Code only has a placeholder, and the proxy
+adds the token to its requests. Create the token once and set it for all
+crannogs:
+
+```sh
+crannog checkout -- zsh   # a shell in a crannog: run claude setup-token, copy the token
+crannog secret set claude-subscription-token   # on your Mac: paste the token
+```
+
+To log in with `/login` as usual instead, remove `CLAUDE_CODE_OAUTH_TOKEN`
+from `.crannog/config.yml`: `crannog preset publish default` writes the
+default setup to the repository first. For all repositories without
+`.crannog/`, put the edited preset in `~/.crannog/presets/default/`. While
+the placeholder is set, `/login` does not help.
+
 ## Usage
 
 In any git repository:
@@ -59,15 +78,6 @@ crannog checkout feature/x -- zsh     # a shell in the crannog of feature/x
 crannog checkout -- claude -p "Fix the failing test"
 crannog checkout -d                   # keep the crannog running in the background
 crannog stop                          # end its sessions and stop it
-```
-
-Claude Code's subscription token never enters a crannog: the proxy adds
-it to Claude Code's requests. Before the first session, create it with
-`claude setup-token` and set it once:
-
-```sh
-crannog checkout -- zsh                       # then claude setup-token in it
-crannog secret set claude-subscription-token  # paste the token
 ```
 
 The first `checkout` builds the crannog, which takes a few minutes. When
