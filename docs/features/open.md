@@ -60,9 +60,11 @@ list of remote projects too.
 `upload_binary_over_ssh` makes Zed download its server on the Mac and
 upload it, so `zed.dev` need not be on the proxy's allowlist. Zed opens a
 remote project in Restricted Mode; once trusted, it may download language
-servers in the crannog. If the allowlist blocks them, set `warn: true` in
-`.crannog/iron-proxy.yaml` for a while, apply it with `crannog apply` and
-add what the proxy's log shows.
+servers and ACP agents in the crannog. The [default
+preset](default-preset.md) allows the ACP agent registry, GitHub's release
+downloads and SchemaStore. If the allowlist blocks something, set
+`warn: true` in `.crannog/iron-proxy.yaml` for a while, apply it with
+`crannog apply` and add what the proxy's log shows.
 
 ## Behavior
 
