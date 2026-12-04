@@ -74,7 +74,9 @@ two crannogs.
 ## Consequences
 
 - Log in once per agent; all crannogs use that login. Using several crannogs
-  at once behaves like several local sessions of the agent.
+  at once behaves like several local sessions of the agent. With the
+  default preset, Claude Code uses a [secret](../features/secret.md)
+  instead of its login ([ADR 0033](0033-proxy-secrets.md)).
 - A compromised agent can read its agent's tokens and send them to allowed
   hosts.
 - A compromised agent can change the shared agent home, e.g. add hooks that

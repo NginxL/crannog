@@ -18,8 +18,9 @@ Used automatically. `crannog preset publish default` writes it to
 
 - **`config.yml`:** session `claude --dangerously-skip-permissions`, 4
   CPUs, 4G, iron-proxy 0.61.0 pinned by digest; proxy variables via
-  `CRANNOG_PROXY_URL`, `NODE_USE_ENV_PROXY`, the CA for Node and Codex, the
-  agent homes of Claude Code, Codex, OpenCode and Pi, Codex's and
+  `CRANNOG_PROXY_URL`, `NODE_USE_ENV_PROXY`, the CA for Node and Codex,
+  the placeholder of Claude Code's subscription token
+  (`CLAUDE_CODE_OAUTH_TOKEN`), the agent homes of Claude Code, Codex, OpenCode and Pi, Codex's and
   OpenCode's state in `/state`, npm and Playwright caches; mounts
   of the CA, the agent homes, the caches and the repository's
   [shared directory](setup.md#shared-directory) at `/shared`. It reads
@@ -29,9 +30,11 @@ Used automatically. `crannog preset publish default` writes it to
   Allowlist: `*.anthropic.com`, `*.claude.ai`, `*.claude.com`,
   `*.openai.com`, `*.chatgpt.com`, `opencode.ai`, `models.opencode.ai`,
   `pi.dev`, `registry.npmjs.org`, `deb.debian.org` (also serves Debian's
-  security updates). A commented example of a [secret](secret.md) rule
-  with `require_tls: true`, for Claude Code's subscription token (with its
-  placeholder in `config.yml`).
+  security updates). The [secret](secret.md) rule for Claude Code's
+  subscription token, with `require_tls: true`: Claude Code needs the
+  secret `claude-subscription-token`
+  ([example](secret.md#example-claude-codes-subscription-token)); a login
+  with `/login` does not work while the placeholder is set.
 - **`container/`:** Debian trixie with the four agents, Node.js 24 and
   OpenSSH's server for the [SSH causeway](ssh.md) (no service runs).
   `/etc/sudoers.d/proxy` keeps the proxy variables for `sudo`; apt sources

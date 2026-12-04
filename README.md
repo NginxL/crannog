@@ -61,6 +61,15 @@ crannog checkout -d                   # keep the crannog running in the backgrou
 crannog stop                          # end its sessions and stop it
 ```
 
+Claude Code's subscription token never enters a crannog: the proxy adds
+it to Claude Code's requests. Before the first session, create it with
+`claude setup-token` and set it once:
+
+```sh
+crannog checkout -- zsh                       # then claude setup-token in it
+crannog secret set claude-subscription-token  # paste the token
+```
+
 The first `checkout` builds the crannog, which takes a few minutes. When
 the last session ends, the crannog stops; the next session starts it again.
 With `-d`, crannog starts a detached session, which only waits or runs the

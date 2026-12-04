@@ -49,6 +49,12 @@ found by programs that scan for secrets and ends up in backups.
   removes the others and reloads the proxy, whenever what applies to a
   running proxy changes ([secret](../features/secret.md#the-proxy)).
   Plaintext exists only in the proxy's memory.
+- **Claude Code's subscription token in the default preset:** the
+  default preset sets its placeholder `CLAUDE_CODE_OAUTH_TOKEN` and the
+  rule for the secret `claude-subscription-token`
+  ([default preset](../features/default-preset.md)). The placeholder takes
+  precedence over a login with `/login`: who prefers that uses a preset or
+  setup of their own without it.
 - **Lifecycle:** `destroy` deletes the crannog's own level. A repository's
   secrets can be removed with it by the id in the service.
 
@@ -80,6 +86,12 @@ keychain in Seatbelt without a dialog.
 - **1Password, Vault or AWS as the source:** possible in `iron-proxy.yaml`
   as it is, but needs an access token in the proxy, itself a secret, and
   an account.
+- **The subscription token as a commented example in the default
+  preset:** a user who relies on the secret cannot start Claude Code in a
+  repository without `.crannog/`, short of a preset of their own.
+- **Setting the placeholder only when the secret applies to the
+  crannog:** both kinds of login would work, but setting or forgetting the
+  secret would change the crannog's environment and need a restart.
 - **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
   understand iron-proxy's rule format.
 - **Reading values with `security -w`:** it prints a value that is not
@@ -101,6 +113,9 @@ keychain in Seatbelt without a dialog.
 - Installing with `go install` alone leaves out the login item:
   `secret set` then fails and points to `install.sh`. Without crannog's
   keychain, nothing about secrets runs.
+- With the default preset, Claude Code needs the secret
+  `claude-subscription-token`; without it, its requests fail as
+  unauthorized and `/login` does not help.
 - Crannogs created before the tmpfs cannot get secrets: they are
   destroyed and checked out again. Nothing is migrated before the first
   release.
