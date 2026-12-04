@@ -422,6 +422,63 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	return cmd.Run()
 }
 
+// RefreshCrannog brings the state of the repository into a running
+// crannog, as a git fetch origin there would (ADR 0015): every branch as
+// origin/*, with force, removing the origin/* of branches the repository
+// no longer has, and the tags the crannog does not have yet. Tags the
+// crannog has are never changed or removed, and its local branches stay as
+// they are. It pushes to the URL, not to a configured remote, and neither
+// follows tags nor pushes submodules. git's output goes to out.
+func RefreshCrannog(dir, url string, out io.Writer) error {
+	if _, err := crannogURL(url); err != nil {
+		return err
+	}
+	// The tags of the crannog are read first: a tag the push below cannot
+	// change is never in it, so it cannot fail on one.
+	missing, err := missingTags(dir, url)
+	if err != nil {
+		return err
+	}
+	if err := runTo(out, dir, "push", "--quiet", "--prune", "--no-follow-tags", "--recurse-submodules=no",
+		url, "+refs/heads/*:refs/remotes/origin/*"); err != nil {
+		return err
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	args := []string{"push", "--quiet", "--no-follow-tags", "--recurse-submodules=no", url}
+	for _, ref := range missing {
+		args = append(args, ref+":"+ref)
+	}
+	return runTo(out, dir, args...)
+}
+
+// missingTags returns the full refs of the repository's tags that the
+// crannog at url does not have, whatever its tags of other names point to.
+func missingTags(dir, url string) ([]string, error) {
+	local, err := run(dir, "for-each-ref", "--format=%(refname)", "refs/tags/")
+	if err != nil || local == "" {
+		return nil, err
+	}
+	remote, err := run(dir, "ls-remote", "--tags", "--refs", url)
+	if err != nil {
+		return nil, err
+	}
+	has := map[string]bool{}
+	for _, l := range strings.Split(remote, "\n") {
+		if _, ref, ok := strings.Cut(l, "\t"); ok {
+			has[ref] = true
+		}
+	}
+	var missing []string
+	for _, ref := range strings.Split(local, "\n") {
+		if !has[ref] {
+			missing = append(missing, ref)
+		}
+	}
+	return missing, nil
+}
+
 // FetchFromCrannog fetches the branches of a running crannog into its
 // remote-tracking branches, refs/remotes/<remote>/*, and prunes those the
 // crannog no longer has. It fetches from the URL, not the configured

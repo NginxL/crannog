@@ -6,8 +6,9 @@
 
 ## Summary
 
-Opens a session in the crannog of a start branch, building, updating or
-starting the crannog as needed. With `-d` the session is detached: crannog
+Opens a session in the crannog of a start branch, building, rebuilding
+or starting the crannog as needed, and refreshing it when no session
+runs. With `-d` the session is detached: crannog
 returns and the crannog keeps running in the background.
 
 ## Usage
@@ -78,6 +79,11 @@ branches.
    Starts proxy and crannog if stopped: a proxy that starts gets its
    [secrets](secret.md) before the crannog starts. Waits for the readiness
    marker and adds the remote. A foreign remote of that name is an error.
+   If no session runs then, also after a rebuild that ended them,
+   [refreshes](refresh.md) the crannog: the local branches as `origin/*`,
+   new tags. With running sessions it leaves that to `crannog refresh`.
+   A failed refresh is a warning; the session starts with the crannog's
+   previous state.
 6. Before the session: writes `crannog-proxy` to `/etc/hosts`, mirrors
    `user.name` and `user.email` of the host repository and updates the
    managed instructions block in each agent home, from inside the crannog.
@@ -125,8 +131,8 @@ The 60-second deadline for the proxy health and the readiness marker
 ([ADR 0020](../decisions/0020-readiness-marker.md)) also ends a probe that
 hangs, and bounds every command crannog runs in the crannog before the
 session (`/etc/hosts`, git author, instruction files, SSH keys) and `container list`.
-Building the image, pulling the proxy image, the repository transfer and
-the session itself have no timeout. The output of build and pull is shown
+Building the image, pulling the proxy image, the repository transfer, the
+refresh and the session itself have no timeout. The output of build and pull is shown
 as it happens.
 
 ## Detached sessions
