@@ -79,6 +79,19 @@ func argument(what, v string) error {
 	return nil
 }
 
+// branchName refuses a branch name that would change the meaning of a ref
+// or refspec it is put in: an option, a :, a + or a pattern. git refuses
+// the other characters a branch name cannot have.
+func branchName(b string) error {
+	if err := argument("branch", b); err != nil {
+		return err
+	}
+	if strings.HasPrefix(b, "+") || strings.ContainsAny(b, ":*?[\\^~ ") {
+		return fmt.Errorf("git: invalid branch %q", b)
+	}
+	return nil
+}
+
 // crannogRemote refuses every remote name but crannog-<slug> and returns
 // the slug: other remotes are the user's (ADR 0015).
 func crannogRemote(name string) (string, error) {
@@ -142,13 +155,21 @@ func Worktrees(dir string) (string, error) {
 }
 
 // CurrentBranch returns the branch checked out in the worktree at dir, or
-// "" on a detached HEAD.
+// "" on a detached HEAD. It reads the full ref: --short would shorten it
+// to heads/<branch> if a tag has the branch's name.
 func CurrentBranch(dir string) (string, error) {
-	b, err := run(dir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	ref, err := run(dir, "symbolic-ref", "--quiet", "HEAD")
 	if exitCode(err) == 1 {
 		return "", nil
 	}
-	return b, err
+	if err != nil {
+		return "", err
+	}
+	b, ok := strings.CutPrefix(ref, "refs/heads/")
+	if !ok {
+		return "", nil
+	}
+	return b, nil
 }
 
 // HasBranch reports whether branch is a local branch. show-ref takes the
@@ -181,6 +202,71 @@ func Branches(dir string) ([]string, error) {
 // branch.
 func BranchCommit(dir, branch string) (string, error) {
 	return run(dir, "rev-parse", "--short", "refs/heads/"+branch)
+}
+
+// HasRemoteBranch reports whether a crannog's remote-tracking branch for
+// branch exists.
+func HasRemoteBranch(dir, remote, branch string) (bool, error) {
+	if _, err := crannogRemote(remote); err != nil {
+		return false, err
+	}
+	if err := branchName(branch); err != nil {
+		return false, err
+	}
+	_, err := run(dir, "show-ref", "--verify", "--quiet", "refs/remotes/"+remote+"/"+branch)
+	if exitCode(err) == 1 {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// PushRemote returns the remote a local branch is pushed to, as git push
+// decides it without settings of crannog's own: branch.<branch>.pushRemote,
+// else remote.pushDefault, else the upstream's branch.<branch>.remote. The
+// branch is pushed under its own name. Like git push by default
+// (push.default=simple), it refuses a branch whose upstream on that remote
+// has another name: a feature branch started from origin/main would
+// otherwise land on main. Without a push remote and an upstream, or with a
+// remote that is not configured, it fails.
+func PushRemote(dir, branch string) (string, error) {
+	if err := branchName(branch); err != nil {
+		return "", err
+	}
+	upstream, hasUpstream, err := Config(dir, "branch."+branch+".remote")
+	if err != nil {
+		return "", err
+	}
+	merge, hasMerge, err := Config(dir, "branch."+branch+".merge")
+	if err != nil {
+		return "", err
+	}
+	hasUpstream = hasUpstream && hasMerge
+	remote, ok, err := Config(dir, "branch."+branch+".pushRemote")
+	if err == nil && !ok {
+		remote, ok, err = Config(dir, "remote.pushDefault")
+	}
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		remote, ok = upstream, hasUpstream
+	}
+	if !ok {
+		return "", fmt.Errorf("%s has no upstream branch and no push remote; set one with: git branch --set-upstream-to=<remote>/<branch> %s", branch, branch)
+	}
+	if err := argument("remote", remote); err != nil {
+		return "", err
+	}
+	if _, ok, err := Config(dir, "remote."+remote+".url"); err != nil || !ok {
+		if err == nil {
+			err = fmt.Errorf("%s is pushed to %s, which is not a configured remote", branch, remote)
+		}
+		return "", err
+	}
+	if hasUpstream && remote == upstream && merge != "refs/heads/"+branch {
+		return "", fmt.Errorf("the upstream of %s on %s is %s, not a branch of the same name; crannog pushes only under the same name, like git push", branch, remote, merge)
+	}
+	return remote, nil
 }
 
 // Config returns the value of a configuration key and whether it is set.
@@ -275,7 +361,10 @@ func DiffDirs(dir, a, b string, out io.Writer, pager bool) error {
 }
 
 // Writing. These functions change the user's repository or send it
-// somewhere. They accept only a crannog's remote and URL.
+// somewhere. They accept only a crannog's remote and URL, with two
+// exceptions the user asks for by command (ADR 0031): fast-forwarding a
+// local branch to a crannog's branch, and pushing a branch where git push
+// would push it.
 
 // AddRemote adds the remote of a crannog and keeps git from following the
 // crannog's HEAD.
@@ -331,4 +420,94 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	cmd.Stdout = out
 	cmd.Stderr = out
 	return cmd.Run()
+}
+
+// FetchFromCrannog fetches the branches of a running crannog into its
+// remote-tracking branches, refs/remotes/<remote>/*, and prunes those the
+// crannog no longer has. It fetches from the URL, not the configured
+// remote, so that settings of the remote cannot add other destinations,
+// and neither tags nor submodules. git's output goes to out.
+func FetchFromCrannog(dir, remote, url string, out io.Writer) error {
+	if err := crannogRemoteWithURL(remote, url); err != nil {
+		return err
+	}
+	return runTo(out, dir, "fetch", "--no-tags", "--no-recurse-submodules", "--prune",
+		url, "+refs/heads/*:refs/remotes/"+remote+"/*")
+}
+
+// FastForward fast-forwards the local branch to the crannog's
+// remote-tracking branch of the same name, never anything else; a branch
+// that already contains it stays. If the branch is checked out in the
+// worktree at dir, git merge --ff-only also updates the worktree;
+// otherwise only the branch moves, and git refuses if it is checked out
+// in another worktree. git's output goes to out.
+func FastForward(dir, remote, branch string, out io.Writer) error {
+	if _, err := crannogRemote(remote); err != nil {
+		return err
+	}
+	if err := branchName(branch); err != nil {
+		return err
+	}
+	source := "refs/remotes/" + remote + "/" + branch
+	target := "refs/heads/" + branch
+	_, err := run(dir, "merge-base", "--is-ancestor", source, target)
+	if err == nil {
+		return nil
+	}
+	if exitCode(err) != 1 {
+		return err
+	}
+	current, err := CurrentBranch(dir)
+	if err != nil {
+		return err
+	}
+	if current == branch {
+		// git merge always merges into HEAD. The options keep the user's
+		// configuration (branch.<branch>.mergeOptions, merge.autoStash)
+		// from turning it into something else.
+		err = runTo(out, dir, "merge", "--ff-only", "--no-squash", "--no-autostash", source)
+	} else {
+		// From this repository itself: without a + git updates the branch
+		// only if it is a fast-forward and not checked out anywhere.
+		err = runTo(out, dir, "fetch", "--no-tags", "--no-recurse-submodules", ".", source+":"+target)
+	}
+	if err != nil {
+		return err
+	}
+	want, err := run(dir, "rev-parse", "--verify", "--end-of-options", source)
+	if err != nil {
+		return err
+	}
+	got, err := run(dir, "rev-parse", "--verify", "--end-of-options", target)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return fmt.Errorf("git: %s is at %s, not at %s", target, got, want)
+	}
+	return nil
+}
+
+// PushBranch pushes a local branch under its own name to its push remote
+// (see PushRemote), never with force, and nothing else: no tags, no
+// submodules. git's output goes to out.
+func PushBranch(dir, branch string, out io.Writer) error {
+	remote, err := PushRemote(dir, branch)
+	if err != nil {
+		return err
+	}
+	ref := "refs/heads/" + branch
+	return runTo(out, dir, "push", "--no-follow-tags", "--recurse-submodules=no",
+		remote, ref+":"+ref)
+}
+
+// runTo runs git in dir with its output going to out.
+func runTo(out io.Writer, dir string, args ...string) error {
+	cmd := command(dir, args...)
+	cmd.Stdout = out
+	cmd.Stderr = out
+	if err := cmd.Run(); err != nil {
+		return &Error{Args: args, Err: err}
+	}
+	return nil
 }

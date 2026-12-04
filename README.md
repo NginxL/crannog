@@ -49,6 +49,25 @@ builds both binaries into `dist/`.
 For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion
 works for the alias too.
 
+## Before the first session: Claude Code's token
+
+**Without this step, every request of Claude Code fails as
+unauthorized.** The default setup keeps Claude Code's subscription token
+out of the crannogs: Claude Code only has a placeholder, and the proxy
+adds the token to its requests. Create the token once and set it for all
+crannogs:
+
+```sh
+crannog checkout -- zsh   # a shell in a crannog: run claude setup-token, copy the token
+crannog secret set claude-subscription-token   # on your Mac: paste the token
+```
+
+To log in with `/login` as usual instead, remove `CLAUDE_CODE_OAUTH_TOKEN`
+from `.crannog/config.yml`: `crannog preset publish default` writes the
+default setup to the repository first. For all repositories without
+`.crannog/`, put the edited preset in `~/.crannog/presets/default/`. While
+the placeholder is set, `/login` does not help.
+
 ## Usage
 
 In any git repository:
@@ -67,7 +86,9 @@ With `-d`, crannog starts a detached session, which only waits or runs the
 command after `--`, and returns: the crannog keeps running in the
 background.
 
-While a session runs, the crannog is a git remote of your repository:
+While a session runs, `crannog merge` fast-forwards your branch to the
+agent's, and `crannog push` also pushes it, where `git push` would. The crannog is
+a git remote of your repository then, too:
 
 ```sh
 git fetch crannog-<slug>              # the agent's branches
@@ -82,6 +103,8 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog stop [branch]` | Ends the sessions of the crannog and stops it |
 | `crannog destroy [branch]` | Destroys the crannog after a confirmation |
 | `crannog list` | Lists the repository's crannogs |
+| `crannog merge [branch]` | Fast-forwards the branch to the agent's branch in its running crannog |
+| `crannog push [branch]` | Does `merge`, then pushes the branch where `git push` would |
 | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
 | `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `-c` copies it |
 | `crannog open [branch]` | Opens a running crannog in the browser (`-i` for http, `-p` for a port); `-c` copies the URL |

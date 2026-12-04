@@ -39,4 +39,9 @@ every access, and every review has to check that again.
 
 - A review of host file access checks two things: which host directories
   are mounted writable, and that host code does not access them.
+- A setup that mounts a directory of the worktree writable into a crannog
+  makes it guest-writable, and `crannog merge` has git write the worktree
+  ([ADR 0030](0030-seatbelt.md)). git refuses to write through symlinks
+  it finds, but not against a guest swapping them while it writes. No
+  preset mounts anything from the worktree.
 - Proxy images must not need to write their configuration directory.

@@ -122,7 +122,7 @@ A secret is read as a file, `/run/secrets/<name>`, which
 `crannog secret set` provides. Every rule that adds a secret to requests
 sets `require_tls: true`: a request over plain HTTP then keeps its
 placeholder. crannog does not check this; the default preset's
-`iron-proxy.yaml` shows it in a commented example.
+`iron-proxy.yaml` does it for Claude Code's subscription token.
 
 ### Setup hash
 

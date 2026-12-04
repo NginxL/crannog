@@ -6,11 +6,13 @@
 (allow default)
 (deny file-write*)
 (allow file-write*
-  ;; The anchors (ADR 0013): the crannog home, the user's temporary
-  ;; directory, and .crannog and its temporary siblings in the worktree.
+  ;; The crannog home and the user's temporary directory, two of the
+  ;; anchors (ADR 0013).
   (subpath (param "CRANNOG_HOME"))
   (subpath (param "TEMP_DIR"))
-  (regex (string-append "^" (regex-quote (param "WORKTREE")) "/\\.crannog(\\.tmp-[0-9a-f]+)?(/|$)"))
+  ;; The current worktree: crannog writes .crannog there, and git updates
+  ;; the files when crannog merge fast-forwards the checked-out branch.
+  (subpath (param "WORKTREE"))
   ;; git writes refs, the index and the configuration of the repository.
   (subpath (param "GIT_DIR"))
   ;; container build writes the build context here.

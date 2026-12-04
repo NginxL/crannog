@@ -1,7 +1,7 @@
 # Let a coding agent work autonomously
 
 - **Actor:** User
-- **Features:** [checkout](../features/checkout.md), [apply](../features/apply.md), [stop](../features/stop.md), [destroy](../features/destroy.md), [list](../features/list.md), [preset publish](../features/preset-publish.md), [git-remote-crannog](../features/git-remote-crannog.md), [default preset](../features/default-preset.md), [setup](../features/setup.md)
+- **Features:** [checkout](../features/checkout.md), [apply](../features/apply.md), [stop](../features/stop.md), [destroy](../features/destroy.md), [list](../features/list.md), [merge](../features/merge.md), [push](../features/push.md), [preset publish](../features/preset-publish.md), [git-remote-crannog](../features/git-remote-crannog.md), [default preset](../features/default-preset.md), [setup](../features/setup.md)
 
 ## Goal
 
@@ -16,7 +16,7 @@ without risking their host system, credentials, or other data.
    allowed: the git causeway, the proxy causeway and optionally mount
    causeways.
 4. The user receives the agent's results via the git causeway and decides what
-   to keep.
+   to keep, e.g. fast-forwards their branch to the agent's and pushes it.
 
 ## Acceptance criteria
 

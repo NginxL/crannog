@@ -59,6 +59,41 @@ func TestLocateResolvesSymlinks(t *testing.T) {
 	assert.Equal(t, []string{".crannog"}, names(t, tmp, filepath.Join("real", "home")))
 }
 
+// A worktree that contains the home directory is refused: Seatbelt would
+// let crannog write all of the home directory.
+func TestLocateRefusesAWorktreeThatContainsTheHomeDirectory(t *testing.T) {
+	tmp, dir := testfs.TempRoot(t)
+	home := filepath.Join(dir, "home")
+	require.NoError(t, tmp.MkdirAll(filepath.Join("home", "repo"), 0o755))
+	t.Setenv("HOME", home)
+
+	for _, wt := range []string{home, dir} {
+		_, err := Locate(wt, "")
+		assert.ErrorContains(t, err, "contains the home directory", wt)
+	}
+	l, err := Locate(filepath.Join(home, "repo"), "")
+	require.NoError(t, err, "a worktree in the home directory")
+	assert.Equal(t, filepath.Join(home, "repo"), l.Worktree)
+}
+
+// A common git directory that contains the home directory is refused for
+// the same reason, e.g. a bare repository in the home directory.
+func TestLocateRefusesAGitDirThatContainsTheHomeDirectory(t *testing.T) {
+	tmp, dir := testfs.TempRoot(t)
+	home := filepath.Join(dir, "home")
+	require.NoError(t, tmp.MkdirAll(filepath.Join("home", "repo", ".git"), 0o755))
+	t.Setenv("HOME", home)
+
+	for _, gd := range []string{home, dir} {
+		_, err := Locate("", gd)
+		assert.ErrorContains(t, err, "git directory contains the home directory", gd)
+	}
+	gitDir := filepath.Join(home, "repo", ".git")
+	l, err := Locate(filepath.Join(home, "repo"), gitDir)
+	require.NoError(t, err, "a git directory in the home directory")
+	assert.Equal(t, gitDir, l.GitDir)
+}
+
 // Outside of a repository there is no worktree and no git directory.
 func TestLocateWithoutARepository(t *testing.T) {
 	_, dir := testfs.TempRoot(t)

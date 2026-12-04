@@ -21,6 +21,8 @@ git fetch crannog-<slug>
 git push crannog-<slug> main
 ```
 
+[merge](merge.md) and [push](push.md) fetch through it as well.
+
 ## Behavior
 
 - Runs in [Seatbelt](seatbelt.md) like `crannog`.

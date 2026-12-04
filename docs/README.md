@@ -49,8 +49,9 @@ settings across crannogs and can call each other
 ([ADR 0028](decisions/0028-agents-in-the-default-image.md)).
 
 Day to day, `crannog checkout [branch]` opens a session in the crannog of a
-branch, building or updating it as needed
-([ADR 0027](decisions/0027-cli-commands.md)).
+branch, building or updating it as needed, and `crannog merge [branch]`
+fast-forwards the branch to the agent's work, `crannog push [branch]`
+also pushes it ([ADR 0027](decisions/0027-cli-commands.md)).
 
 ## Contents
 

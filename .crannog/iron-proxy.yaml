@@ -47,9 +47,17 @@ transforms:
         - "registry.npmjs.org"
         # Debian packages and security updates (sudo apt-get)
         - "deb.debian.org"
+        # GitHub (issues and pages, read-only use)
+        - "github.com"
         # Go modules and their checksums
         - "proxy.golang.org"
         - "sum.golang.org"
+        # Zed ACP agent registry (claude-acp, codex-acp, …)
+        - "cdn.agentclientprotocol.com"
+        # GitHub release downloads
+        - "release-assets.githubusercontent.com"
+        # JSON/YAML-Schemas for language servers
+        - "www.schemastore.org"
   # Secrets: the agent sends a placeholder, the proxy swaps it for the value
   # of the file. Give every rule require_tls: true, so a request over plain
   # HTTP keeps the placeholder and the secret never travels in clear text.

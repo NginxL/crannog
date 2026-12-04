@@ -2,11 +2,14 @@ package git
 
 import (
 	"bytes"
+	"fmt"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/hettiger/crannog/internal/testfs"
 	"github.com/hettiger/crannog/internal/testgit"
 )
 
@@ -114,6 +117,12 @@ func TestWritingRefusesWhatIsNotACrannogs(t *testing.T) {
 		assert.Error(t, PushToCrannog(dir, u, "main", &out), "push to %s", u)
 	}
 	assert.Error(t, PushToCrannog(dir, url, "", &out))
+	for _, tc := range []struct{ name, url string }{{"origin", url}, {remote, "origin"}, {remote, "crannog::other-0123abcd"}} {
+		assert.Error(t, FetchFromCrannog(dir, tc.name, tc.url, &out), "fetch %s %s", tc.name, tc.url)
+	}
+	for _, r := range []string{"origin", "--all", "crannog-mine"} {
+		assert.Error(t, FastForward(dir, r, "main", &out), "fast-forward from %s", r)
+	}
 	assert.Empty(t, out.String(), "git did not run")
 	assert.Equal(t, config, testgit.Git(t, dir, "config", "--local", "--list"))
 }
@@ -129,6 +138,273 @@ func TestArgumentsAreNotOptions(t *testing.T) {
 	assert.ErrorContains(t, err, "invalid object id")
 	_, _, err = Config(dir, "--unset-all")
 	assert.ErrorContains(t, err, "invalid configuration key")
+}
+
+// A tag named like the branch does not change the branch's name.
+func TestCurrentBranchWithTagOfTheSameName(t *testing.T) {
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "tag", "main")
+	b, err := CurrentBranch(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "main", b)
+}
+
+// crannogRepo returns a repository standing in for the crannog of url:
+// git in dir reaches it through url, which it holds as a clone of dir.
+func crannogRepo(t *testing.T, dir string) string {
+	t.Helper()
+	parent := t.TempDir()
+	testgit.Git(t, parent, "clone", "-q", dir, "crannog")
+	c := filepath.Join(parent, "crannog")
+	testgit.Git(t, dir, "config", "url."+c+".insteadOf", url)
+	return c
+}
+
+// commit commits a new file in dir and returns the commit.
+func commit(t *testing.T, dir, name string) string {
+	t.Helper()
+	testgit.WriteFile(t, dir, name, name+"\n", 0o644)
+	testgit.Git(t, dir, "add", name)
+	testgit.Git(t, dir, "commit", "-q", "-m", name)
+	return testgit.Git(t, dir, "rev-parse", "HEAD")
+}
+
+func TestFetchFromCrannog(t *testing.T) {
+	dir := testgit.Init(t)
+	c := crannogRepo(t, dir)
+	head := commit(t, c, "agent")
+	testgit.Git(t, c, "tag", "v1")
+	testgit.Git(t, c, "branch", "other")
+	// The remote's own mappings are not used.
+	testgit.Git(t, dir, "remote", "add", remote, url)
+	testgit.Git(t, dir, "config", "remote."+remote+".fetch", "+refs/heads/*:refs/remotes/origin/*")
+
+	var out bytes.Buffer
+	require.NoError(t, FetchFromCrannog(dir, remote, url, &out))
+	assert.Equal(t, "refs/heads/main\nrefs/remotes/"+remote+"/main\nrefs/remotes/"+remote+"/other",
+		testgit.Git(t, dir, "for-each-ref", "--format=%(refname)"), "no tags, nothing in origin")
+	assert.Equal(t, head, testgit.Git(t, dir, "rev-parse", "refs/remotes/"+remote+"/main"))
+
+	ok, err := HasRemoteBranch(dir, remote, "main")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	ok, err = HasRemoteBranch(dir, remote, "gone")
+	require.NoError(t, err)
+	assert.False(t, ok)
+}
+
+func TestFastForward(t *testing.T) {
+	setup := func(t *testing.T) (dir, head string) {
+		dir = testgit.Init(t)
+		c := crannogRepo(t, dir)
+		head = commit(t, c, "agent")
+		require.NoError(t, FetchFromCrannog(dir, remote, url, &bytes.Buffer{}))
+		return dir, head
+	}
+
+	t.Run("checked out", func(t *testing.T) {
+		dir, head := setup(t)
+		testgit.Git(t, dir, "tag", remote+"/main") // never what is merged
+		require.NoError(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+		assert.Equal(t, head, testgit.Git(t, dir, "rev-parse", "HEAD"))
+		assert.True(t, testfs.Exists(t, testfs.Root(t, dir), "agent"))
+		assert.Empty(t, testgit.Git(t, dir, "status", "--porcelain"))
+	})
+
+	t.Run("not checked out", func(t *testing.T) {
+		dir, head := setup(t)
+		testgit.Git(t, dir, "switch", "-q", "-c", "other")
+		require.NoError(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+		assert.Equal(t, head, testgit.Git(t, dir, "rev-parse", "refs/heads/main"))
+		assert.Equal(t, "other", testgit.Git(t, dir, "branch", "--show-current"))
+		assert.False(t, testfs.Exists(t, testfs.Root(t, dir), "agent"))
+	})
+
+	t.Run("checked out in another worktree", func(t *testing.T) {
+		dir, _ := setup(t)
+		before := testgit.Git(t, dir, "rev-parse", "refs/heads/main")
+		testgit.Git(t, dir, "switch", "-q", "-c", "other")
+		testgit.Git(t, dir, "worktree", "add", "-q", filepath.Join(t.TempDir(), "wt"), "main")
+		assert.Error(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+		assert.Equal(t, before, testgit.Git(t, dir, "rev-parse", "refs/heads/main"))
+	})
+
+	for _, checkedOut := range []bool{true, false} {
+		t.Run(fmt.Sprintf("diverged, checked out %v", checkedOut), func(t *testing.T) {
+			dir, _ := setup(t)
+			local := commit(t, dir, "local")
+			if !checkedOut {
+				testgit.Git(t, dir, "switch", "-q", "-c", "other")
+			}
+			assert.Error(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+			assert.Equal(t, local, testgit.Git(t, dir, "rev-parse", "refs/heads/main"))
+		})
+
+		// A branch that already contains the crannog's stays as it is.
+		t.Run(fmt.Sprintf("ahead, checked out %v", checkedOut), func(t *testing.T) {
+			dir, _ := setup(t)
+			testgit.Git(t, dir, "merge", "-q", "--ff-only", "refs/remotes/"+remote+"/main")
+			local := commit(t, dir, "local")
+			if !checkedOut {
+				testgit.Git(t, dir, "switch", "-q", "-c", "other")
+			}
+			require.NoError(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+			assert.Equal(t, local, testgit.Git(t, dir, "rev-parse", "refs/heads/main"))
+		})
+	}
+
+	// The user's merge configuration cannot turn the fast-forward into a
+	// squash or stash local changes away.
+	t.Run("merge configuration", func(t *testing.T) {
+		dir, head := setup(t)
+		testgit.Git(t, dir, "config", "branch.main.mergeOptions", "--squash")
+		testgit.Git(t, dir, "config", "merge.autoStash", "true")
+		require.NoError(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+		assert.Equal(t, head, testgit.Git(t, dir, "rev-parse", "HEAD"))
+	})
+
+	t.Run("local change in the way", func(t *testing.T) {
+		dir, _ := setup(t)
+		testgit.Git(t, dir, "config", "merge.autoStash", "true")
+		testgit.WriteFile(t, dir, "agent", "mine\n", 0o644)
+		before := testgit.Git(t, dir, "rev-parse", "HEAD")
+		assert.Error(t, FastForward(dir, remote, "main", &bytes.Buffer{}))
+		assert.Equal(t, before, testgit.Git(t, dir, "rev-parse", "HEAD"))
+		assert.Equal(t, "mine", testfs.ReadFile(t, testfs.Root(t, dir), "agent")[:4])
+	})
+}
+
+// Branches the crannog no longer has go, so that a renamed branch cannot
+// block the next fetch.
+func TestFetchFromCrannogPrunes(t *testing.T) {
+	dir := testgit.Init(t)
+	c := crannogRepo(t, dir)
+	testgit.Git(t, c, "branch", "fix")
+	require.NoError(t, FetchFromCrannog(dir, remote, url, &bytes.Buffer{}))
+	testgit.Git(t, c, "branch", "-q", "-D", "fix")
+	testgit.Git(t, c, "branch", "fix/a")
+	require.NoError(t, FetchFromCrannog(dir, remote, url, &bytes.Buffer{}))
+	assert.Equal(t, "refs/remotes/"+remote+"/fix/a\nrefs/remotes/"+remote+"/main",
+		testgit.Git(t, dir, "for-each-ref", "--format=%(refname)", "refs/remotes/"))
+}
+
+func TestPushBranchToUpstream(t *testing.T) {
+	dir := testgit.Init(t)
+	parent := t.TempDir()
+	testgit.Git(t, parent, "init", "--bare", "-q", "upstream.git")
+	upstream := filepath.Join(parent, "upstream.git")
+	testgit.Git(t, dir, "remote", "add", "up", upstream)
+
+	_, err := PushRemote(dir, "main")
+	assert.ErrorContains(t, err, "no upstream branch and no push remote")
+	assert.Error(t, PushBranch(dir, "main", &bytes.Buffer{}))
+
+	testgit.Git(t, dir, "config", "branch.main.remote", "up")
+	testgit.Git(t, dir, "config", "branch.main.merge", "refs/heads/main")
+	r, err := PushRemote(dir, "main")
+	require.NoError(t, err)
+	assert.Equal(t, "up", r)
+
+	// Neither the current branch nor push settings decide what is pushed.
+	testgit.Git(t, dir, "config", "push.default", "nothing")
+	testgit.Git(t, dir, "config", "push.followTags", "true")
+	testgit.Git(t, dir, "tag", "-a", "-m", "v1", "v1")
+	testgit.Git(t, dir, "switch", "-q", "-c", "other")
+	require.NoError(t, PushBranch(dir, "main", &bytes.Buffer{}))
+	assert.Equal(t, testgit.Git(t, dir, "rev-parse", "refs/heads/main"),
+		testgit.Git(t, upstream, "rev-parse", "refs/heads/main"))
+	assert.Equal(t, "refs/heads/main", testgit.Git(t, upstream, "for-each-ref", "--format=%(refname)"))
+
+	for _, tc := range []struct{ remote, merge string }{
+		{".", "refs/heads/main"},
+		{"--mirror", "refs/heads/main"},
+		{upstream, "refs/heads/main"},
+		{"missing", "refs/heads/main"},
+		{"up", "refs/tags/v1"},
+	} {
+		testgit.Git(t, dir, "config", "branch.main.remote", tc.remote)
+		testgit.Git(t, dir, "config", "branch.main.merge", tc.merge)
+		_, err := PushRemote(dir, "main")
+		assert.Error(t, err, "%s %s", tc.remote, tc.merge)
+	}
+}
+
+// A branch started from up/main tracks main. git push refuses to push it
+// there by default, and so does crannog: the agent's work of a feature
+// branch would land on main.
+func TestPushBranchRefusesAnUpstreamWithAnotherName(t *testing.T) {
+	dir := testgit.Init(t)
+	parent := t.TempDir()
+	testgit.Git(t, parent, "init", "--bare", "-q", "upstream.git")
+	upstream := filepath.Join(parent, "upstream.git")
+	testgit.Git(t, dir, "remote", "add", "up", upstream)
+	testgit.Git(t, dir, "update-ref", "refs/remotes/up/main", "refs/heads/main")
+	testgit.Git(t, dir, "branch", "-q", "--track", "feature", "refs/remotes/up/main")
+	require.Equal(t, "refs/heads/main", testgit.Git(t, dir, "config", "branch.feature.merge"))
+
+	_, err := PushRemote(dir, "feature")
+	assert.ErrorContains(t, err, "the upstream of feature on up is refs/heads/main, not a branch of the same name")
+	assert.Error(t, PushBranch(dir, "feature", &bytes.Buffer{}))
+	assert.Empty(t, testgit.Git(t, upstream, "for-each-ref"))
+
+	// pushRemote set to the upstream's remote changes nothing.
+	testgit.Git(t, dir, "config", "branch.feature.pushRemote", "up")
+	_, err = PushRemote(dir, "feature")
+	assert.Error(t, err)
+}
+
+// A push remote wins over the upstream, as with git push: in a fork, the
+// branch goes to the fork under its own name.
+func TestPushBranchToPushRemote(t *testing.T) {
+	dir := testgit.Init(t)
+	parent := t.TempDir()
+	repos := map[string]string{}
+	for _, name := range []string{"upstream", "fork", "other"} {
+		testgit.Git(t, parent, "init", "--bare", "-q", name+".git")
+		repos[name] = filepath.Join(parent, name+".git")
+		testgit.Git(t, dir, "remote", "add", name, repos[name])
+	}
+	pushRemote := func() string {
+		t.Helper()
+		r, err := PushRemote(dir, "main")
+		require.NoError(t, err)
+		return r
+	}
+
+	// Without an upstream, a push remote is enough.
+	testgit.Git(t, dir, "config", "remote.pushDefault", "fork")
+	assert.Equal(t, "fork", pushRemote())
+
+	// An upstream with another name on another remote is no obstacle.
+	testgit.Git(t, dir, "config", "branch.main.remote", "upstream")
+	testgit.Git(t, dir, "config", "branch.main.merge", "refs/heads/trunk")
+	assert.Equal(t, "fork", pushRemote())
+	testgit.Git(t, dir, "config", "branch.main.pushRemote", "other")
+	assert.Equal(t, "other", pushRemote(), "the branch's push remote wins")
+
+	testgit.Git(t, dir, "config", "branch.main.pushRemote", "fork")
+	require.NoError(t, PushBranch(dir, "main", &bytes.Buffer{}))
+	assert.Equal(t, "refs/heads/main", testgit.Git(t, repos["fork"], "for-each-ref", "--format=%(refname)"))
+	assert.Empty(t, testgit.Git(t, repos["upstream"], "for-each-ref"))
+
+	for _, r := range []string{"missing", ".", "--all", "upstream"} {
+		testgit.Git(t, dir, "config", "branch.main.pushRemote", r)
+		_, err := PushRemote(dir, "main")
+		assert.Error(t, err, r)
+	}
+}
+
+// The branch names that end up in refs and refspecs.
+func TestBranchNames(t *testing.T) {
+	dir := testgit.Init(t)
+	var out bytes.Buffer
+	for _, b := range []string{"", "-x", "+main", "main:refs/heads/x", "*", "a b", "main^"} {
+		assert.Error(t, FastForward(dir, remote, b, &out), "%q", b)
+		assert.Error(t, PushBranch(dir, b, &out), "%q", b)
+		_, err := HasRemoteBranch(dir, remote, b)
+		assert.Error(t, err, "%q", b)
+	}
+	assert.Empty(t, out.String(), "git did not run")
 }
 
 func TestDiffDirs(t *testing.T) {
