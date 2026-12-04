@@ -35,6 +35,12 @@ repository, including `origin`.
   a remote of that name with another URL exists, it is the user's: crannog
   refuses to start and never removes it. The helper never starts a crannog;
   a stopped crannog has no remote. crannog never sets a branch's upstream.
+- **Bringing work home:** besides plain git, `crannog merge` fetches the
+  crannog's branches into its remote-tracking branches and fast-forwards
+  the user's branch to the crannog's branch of the same name;
+  `crannog push` then pushes it to its push remote or upstream
+  ([ADR 0027](0027-cli-commands.md)). The fetch uses the crannog's URL,
+  not the remote, with an explicit mapping and without tags.
 - **Start branch:** a crannog starts from one of the user's branches, which
   is checked out in the crannog. The agent may create further branches and
   worktrees; there are no rules which branches a crannog may use.
@@ -47,8 +53,8 @@ repository, including `origin`.
   crannog says that commits that are not in the user's repository and
   uncommitted changes in the crannog are lost, and the user confirms;
   `--yes` answers the confirmation. crannog does not look into the
-  crannog to find out what that is: whoever destroys a crannog fetches
-  what they want to keep first. Nothing is started, fetched, recreated or
+  crannog to find out what that is: whoever destroys a crannog merges or
+  fetches what they want to keep first. Nothing is started, fetched, recreated or
   built before a destroy, and crannog writes no refs in the user's
   repository.
 - **Nothing to lose, nothing to ask:** work is in the work volume of a
@@ -81,6 +87,11 @@ Containers.
 - **`crannog/<slug>` as remote name:** git supports slashes in remote names,
   but some tools assume the first path segment of a remote-tracking ref is
   the remote.
+- **Fetching through the remote (`git fetch crannog-<slug>`) for
+  `crannog merge`:** settings of the remote, which the user can change,
+  could add destinations, and tags from the crannog would reach the
+  user's repository, where a tag named like a branch changes what a
+  short name means.
 - **A remote from build to destroy:** the number of remotes grows with the
   crannogs lying around, and fetching a stopped crannog would need the
   helper to start it.

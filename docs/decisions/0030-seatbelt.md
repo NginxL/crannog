@@ -21,15 +21,19 @@ to rely on one small, fixed list of places crannog can write to.
 - Both binaries share one profile and the code that enters it, package
   `seatbelt`. The profile allows everything except writing files. Writes
   are allowed only in:
-  - the anchors: `~/.crannog`, the user's temporary directory, and
-    `.crannog` and its temporary siblings in the current worktree
+  - the anchors `~/.crannog` and the user's temporary directory
+  - the current worktree, as a whole: crannog writes `.crannog` there,
+    and git updates its files when `crannog merge` fast-forwards the
+    checked-out branch
   - the common git directory of the current repository
   - the builder directory of Apple Containers,
     `~/Library/Application Support/com.apple.container/builder`
   - `/dev/null`, `/dev/dtracehelper` and the terminal devices
 - The locations are fixed before entering and passed as parameters, with
   symlinks resolved, as Seatbelt compares resolved paths. Package `hostfs`
-  resolves them.
+  resolves them. A current worktree or common git directory that is or
+  contains the home directory is an error: all of the home directory
+  would be writable.
 - Every confined process runs a self-test first: creating
   `~/.crannog-sandbox-check` must fail with "operation not permitted". If
   the file can be created, it is deleted and the program fails. An
@@ -55,9 +59,19 @@ to rely on one small, fixed list of places crannog can write to.
   would depend on an internal of the runtime.
 - **Denying reads too:** much more to allow and to maintain; the goal is
   that crannog cannot damage files.
+- **Only `.crannog` and its temporary siblings in the worktree:** that is
+  all crannog's own code writes there, but `crannog merge` has git update
+  the files of the checked-out branch. Seatbelt is to keep a bug from
+  damaging the Mac, e.g. removing the home directory; the worktree's
+  work is in git, and the user runs the same git commands without any
+  sandbox.
+- **The worktree writable only for `merge` and `push`:** keeps it out of
+  reach of the other commands, but the command must be known before
+  Seatbelt is entered, and it protects only uncommitted changes against
+  crannog's own git operations, which are reviewable in one file
+  ([ADR 0031](0031-process-starts.md)).
 - **A static rule for every directory named `.crannog`:** needs no
-  locations before entering, but allows far more than the current
-  worktree.
+  locations before entering, but allows writing in every repository.
 - **Running `git-remote-crannog` in a profile of its own:** two profiles
   to review. Seatbelt also refuses to enter a second, different profile,
   and `crannog` runs the helper through `git push`.
@@ -87,12 +101,26 @@ to rely on one small, fixed list of places crannog can write to.
   host follows from the mounts crannog passes, which stay a matter of
   review ([ADR 0014](0014-host-stays-out-of-guest-writable-directories.md)).
 - Seatbelt does not confine what crannog asks git and `container` to do,
-  e.g. which remote git removes or which container is deleted. That is
-  reviewable in one file per program
-  ([ADR 0031](0031-process-starts.md)).
+  e.g. which remote git removes, which branch it fast-forwards, where it
+  pushes or which container is deleted. That is reviewable in one file
+  per program ([ADR 0031](0031-process-starts.md)).
+- `crannog push` runs the user's ssh and credential helpers in Seatbelt:
+  they can read keys and credentials, but cannot store a new host key in
+  `~/.ssh/known_hosts`, new credentials or an ssh control socket in
+  `~/.ssh`, and a remote at a local path outside the writable places
+  cannot be written.
 - The temporary directory is writable as a whole. That crannog only
   creates `crannog-*` directories in it is enforced by `hostfs`, not by
   Seatbelt.
+- The current worktree is writable as a whole, uncommitted files and
+  nested repositories included. That crannog's own file access stays in
+  `.crannog` is enforced by `hostfs`
+  ([ADR 0013](0013-host-file-access.md)); what git changes there follows
+  from the operations in `git.go`. The hooks of the user's repository
+  can write there too.
+- If a setup mounts a directory of the worktree into a crannog,
+  `crannog merge` has git write where the guest can write
+  ([ADR 0014](0014-host-stays-out-of-guest-writable-directories.md)).
 - Seatbelt enters a second time only with the identical profile and
   parameters. `git-remote-crannog` therefore does not enter again when
   `crannog` runs it, and crannog cannot run inside the sandbox of another
@@ -112,7 +140,7 @@ to rely on one small, fixed list of places crannog can write to.
   Seatbelt, as in any sandbox: Zed's command line tool `zed` and
   `open -a <app> <url>`. Opening a URL with `open` works, so
   `crannog open` opens only URLs, e.g. `zed://` for Zed.
-- Keychains outside the anchors are read-only, the login keychain too:
+- Keychains outside the writable places are read-only, the login keychain too:
   what crannog needs written there, the password of its keychain of
   secrets, `install.sh` adds ([ADR 0033](0033-proxy-secrets.md)).
 - `sandbox-exec` is deprecated by Apple but still what other tools use. An

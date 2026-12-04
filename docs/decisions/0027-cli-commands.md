@@ -6,8 +6,8 @@
 ## Context
 
 crannog needs commands for starting sessions, applying setup changes,
-destroying crannogs, handling presets and reaching a crannog from tools on
-the host. The command set should stay small: what crannog can decide from
+destroying crannogs, handling presets, bringing an agent's work home and
+reaching a crannog from tools on the host. The command set should stay small: what crannog can decide from
 the state, it does without a command.
 
 ## Decision
@@ -24,6 +24,8 @@ the state, it does without a command.
   | `crannog stop [branch]` | Ends the sessions of the crannog and stops it |
   | `crannog destroy [branch]` | Destroys the crannog |
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
+  | `crannog merge [branch]` | Fast-forwards `branch` to the branch of the same name in its running crannog |
+  | `crannog push [branch]` | Does `merge`, then pushes `branch` where `git push` would push it |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
@@ -72,6 +74,21 @@ the state, it does without a command.
   opening it, after the same checks. Tools without such a URL are connected by hand with
   `ssh --host`. There are no commands to close a tool: that is done in
   the tool.
+- **`merge`** fetches the branches of the running crannog of `branch`
+  and fast-forwards `branch` to the crannog's branch of the same name,
+  never more: it creates no merge commit and does not rebase; diverged
+  branches are the user's to resolve with git. If `branch` is checked
+  out in the current worktree, `git merge --ff-only` also updates its
+  files; otherwise only the branch moves, and git refuses a branch that
+  is checked out in another worktree.
+- **`push`** finds the remote `git push` would push `branch` to: its
+  push remote (`branch.<branch>.pushRemote`, `remote.pushDefault`), as
+  in a fork, or the remote of its upstream. Then it does `merge` and
+  pushes `branch` there under its own name, never with force. Like
+  `git push` by default (`push.default=simple`), it refuses if the
+  upstream on that remote has another name. Without a push remote and
+  an upstream it changes nothing; crannog never sets either
+  ([ADR 0015](0015-git-causeway.md)).
 - **`stop`** asks nothing. Stopping a crannog after its last session stays
   implicit.
 - **Setup changes:** `checkout` and `apply` compare the setup with the
@@ -88,7 +105,7 @@ the state, it does without a command.
   keep it short.
 - **Completion:** Cobra's `completion` command. A command's first argument
   completes to what can work there: `checkout` to the local branches,
-  `apply`, `stop`, `destroy`, `ssh` and `open` to the start branches
+  `apply`, `stop`, `destroy`, `merge`, `push`, `ssh` and `open` to the start branches
   of the repository's crannogs, running or not, `preset publish` to the
   preset names, `secret` to the names of the secrets and after `-c` or
   `-a` to the start branches. Completion is fast and has no side effects
@@ -125,6 +142,20 @@ the state, it does without a command.
 - **Joining the arguments after `--` with spaces, like ssh:** `-p "say hi"`
   would arrive as two arguments.
 - **Remote-tracking refs as `[branch]`:** unclear what the start branch is.
+- **`merge` and `push` as `git fetch --all`, `git merge --ff-only` and
+  `git push origin`:** fetching every remote reaches the network for
+  nothing, and `git push origin` pushes what `push.default` and the
+  checked-out branch say, not necessarily `branch`.
+- **`push` always to the upstream:** in a fork, the upstream is the
+  original repository; a user who may write there would publish the
+  agent's branch in the wrong place.
+- **`push` to the upstream's branch when it has another name**, as
+  `push.default=upstream` does: a feature branch created from
+  `origin/main` tracks `main`, and the agent's work would land on `main`
+  without review. Following `push.default` would mean reimplementing
+  each of its modes for one rarely wanted case.
+- **`merge` with a merge commit or a rebase when the branches diverged:**
+  crannog would make commits of its own in the user's branch.
 - **Tools under `ssh` (`crannog ssh zed`):** would show that they need SSH,
   but `crannog ssh <branch>` could not reach a branch named like a tool.
 - **A command group per tool (`crannog rex connect`):** one more top-level
@@ -140,9 +171,9 @@ the state, it does without a command.
   URL with macOS's `open` instead.
 - **Opening the browser without checking for a server:** the browser
   would show its own error page or wait, without saying why.
-- **Completing only running crannogs for `stop`, `ssh` and `open`:** every
-  Tab would ask the runtime; a stopped crannog is rare there, and the
-  command reports it when it runs.
+- **Completing only running crannogs for `stop`, `merge`, `push`, `ssh`
+  and `open`:** every Tab would ask the runtime; a stopped crannog is
+  rare there, and the command reports it when it runs.
 - **Commands for domains or opening the proxy:** `iron-proxy.yaml` can do
   more than a domain list, and changing it from a command would mean editing
   iron-proxy's format.
@@ -151,7 +182,8 @@ the state, it does without a command.
 
 ## Consequences
 
-- Day-to-day use is `crannog checkout` and `git fetch`.
+- Day-to-day use is `crannog checkout` and `crannog merge` or
+  `crannog push`; plain git works as well.
 - Scripts and loops can run agents non-interactively through `checkout`;
   shell syntax needs an explicit shell, e.g.
   `crannog checkout -- sh -c 'echo $HOME'`.

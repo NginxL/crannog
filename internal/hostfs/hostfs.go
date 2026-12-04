@@ -61,9 +61,10 @@ type Locations struct {
 	CrannogHome string
 	// TempDir is the user's temporary directory.
 	TempDir string
-	// Worktree is the top of the current worktree, in which only the
-	// setup directory and its temporary siblings are written. Empty
-	// outside of a worktree.
+	// Worktree is the top of the current worktree. Seatbelt lets git
+	// write all of it; crannog's own file access in it stays in the setup
+	// directory and its temporary siblings (Worktree). Empty outside of a
+	// worktree.
 	Worktree string
 	// GitDir is the common git directory of the repository. Empty outside
 	// of a repository.
@@ -97,7 +98,25 @@ func Locate(worktree, gitDir string) (Locations, error) {
 			return l, err
 		}
 	}
+	// A worktree or git directory that contains the home directory would
+	// make all of it writable, and the self-test would fail.
+	if contains(l.Worktree, l.Home) {
+		return l, fmt.Errorf("crannog does not run in a git worktree that contains the home directory: %s", l.Worktree)
+	}
+	if contains(l.GitDir, l.Home) {
+		return l, fmt.Errorf("crannog does not run in a repository whose git directory contains the home directory: %s", l.GitDir)
+	}
 	return l, nil
+}
+
+// contains reports whether dir is or contains p. Both are absolute paths
+// with symlinks resolved; an empty dir contains nothing.
+func contains(dir, p string) bool {
+	if dir == "" {
+		return false
+	}
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // testTempDir is the user's temporary directory with symlinks resolved, taken
