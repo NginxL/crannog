@@ -34,9 +34,9 @@ no option to turn it off.
 
 - The locations are those of the working directory when the binary
   starts, with symlinks resolved. Outside of a repository there is no
-  worktree and no git directory to write to. A worktree that is or
-  contains the home directory is an error. `~/.crannog` is created
-  before entering if it is missing.
+  worktree and no git directory to write to. A worktree or git directory
+  that is or contains the home directory is an error. `~/.crannog` is
+  created before entering if it is missing.
 - With `CRANNOG_SEATBELT` set, the binary does not enter again and runs
   the self-test: it tries to create `~/.crannog-sandbox-check`.
   - "Operation not permitted": Seatbelt is active, the program continues.

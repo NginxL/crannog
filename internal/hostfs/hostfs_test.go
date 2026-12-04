@@ -76,6 +76,24 @@ func TestLocateRefusesAWorktreeThatContainsTheHomeDirectory(t *testing.T) {
 	assert.Equal(t, filepath.Join(home, "repo"), l.Worktree)
 }
 
+// A common git directory that contains the home directory is refused for
+// the same reason, e.g. a bare repository in the home directory.
+func TestLocateRefusesAGitDirThatContainsTheHomeDirectory(t *testing.T) {
+	tmp, dir := testfs.TempRoot(t)
+	home := filepath.Join(dir, "home")
+	require.NoError(t, tmp.MkdirAll(filepath.Join("home", "repo", ".git"), 0o755))
+	t.Setenv("HOME", home)
+
+	for _, gd := range []string{home, dir} {
+		_, err := Locate("", gd)
+		assert.ErrorContains(t, err, "git directory contains the home directory", gd)
+	}
+	gitDir := filepath.Join(home, "repo", ".git")
+	l, err := Locate(filepath.Join(home, "repo"), gitDir)
+	require.NoError(t, err, "a git directory in the home directory")
+	assert.Equal(t, gitDir, l.GitDir)
+}
+
 // Outside of a repository there is no worktree and no git directory.
 func TestLocateWithoutARepository(t *testing.T) {
 	_, dir := testfs.TempRoot(t)

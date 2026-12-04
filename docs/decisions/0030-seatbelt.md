@@ -31,8 +31,9 @@ to rely on one small, fixed list of places crannog can write to.
   - `/dev/null`, `/dev/dtracehelper` and the terminal devices
 - The locations are fixed before entering and passed as parameters, with
   symlinks resolved, as Seatbelt compares resolved paths. Package `hostfs`
-  resolves them. A current worktree that is or contains the home
-  directory is an error: all of the home directory would be writable.
+  resolves them. A current worktree or common git directory that is or
+  contains the home directory is an error: all of the home directory
+  would be writable.
 - Every confined process runs a self-test first: creating
   `~/.crannog-sandbox-check` must fail with "operation not permitted". If
   the file can be created, it is deleted and the program fails. An
