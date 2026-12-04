@@ -9,18 +9,27 @@ import (
 var pushCmd = &cobra.Command{
 	Use:   "push [branch]",
 	Short: "Fast-forward a branch to its crannog and push it",
-	Long: `Does what crannog merge does, then pushes the branch under its own name
-where git push would push it, never with force: to its push remote
-(branch.<branch>.pushRemote or remote.pushDefault, as in a fork), else to
-the remote of its upstream (git branch --set-upstream-to). Without either
-nothing changes. Like git push by default, it refuses a branch whose
-upstream on that remote has another name, e.g. a branch created from
-origin/main: it would land on main.
+	Long: `Does what crannog merge does, then pushes the branch to the branch of the
+same name on its remote. It never pushes with force.
 
-It pushes with your git configuration and credentials, but in crannog's
-sandbox, which lets git and ssh read them, not store new ones: a host key
-ssh has not seen or credentials you type are not remembered. Push once
-with git itself to store them.`,
+crannog push picks the remote like git push does:
+
+  1. the branch's push remote, e.g. your fork
+     (branch.<branch>.pushRemote or remote.pushDefault)
+  2. otherwise the remote of the branch's upstream
+     (git branch --set-upstream-to)
+
+Without either, it stops before anything changes.
+
+When it pushes to the upstream's remote, the upstream must have the same
+name as the branch. A branch created from origin/main, for example, would
+otherwise land on main, so crannog push stops. Push such a branch with git
+itself.
+
+crannog push uses your git configuration, ssh keys and saved credentials,
+but runs in a sandbox that cannot save anything new. If you push to a host
+for the first time, run git push yourself once: it saves the host key and
+your credentials, and crannog push uses them from then on.`,
 	Example: `  crannog push
   crannog push feature/x`,
 	Args:              cobra.MaximumNArgs(1),
