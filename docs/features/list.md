@@ -7,7 +7,6 @@
 ## Summary
 
 Lists the repository's crannogs: start branch, status and running sessions.
-Use [`crannog ssh --host`](ssh.md#crannog-ssh) to print the SSH host.
 
 ## Usage
 
