@@ -1,25 +1,22 @@
 package cmd
 
 import (
+	"bytes"
 	"testing"
 
+	"charm.land/lipgloss/v2"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/hettiger/crannog/internal/crannog"
 )
 
-func TestListTableShowsBranchStatusAndSessionsOnly(t *testing.T) {
-	out := listTable([]crannog.Info{{
-		Branch:   "main",
-		Status:   "running",
-		Sessions: 1,
-		SSHHost:  "crannog-host-that-belongs-to-ssh-output",
-	}}).String()
-
-	assert.Contains(t, out, "BRANCH")
-	assert.Contains(t, out, "STATUS")
-	assert.Contains(t, out, "SESSIONS")
-	assert.Contains(t, out, "main")
-	assert.NotContains(t, out, "SSH HOST")
-	assert.NotContains(t, out, "crannog-host-that-belongs-to-ssh-output")
+// The table shows start branch, status and sessions, with – for none.
+func TestListTable(t *testing.T) {
+	var out bytes.Buffer
+	_, err := lipgloss.Fprintln(&out, listTable([]crannog.Info{
+		{Branch: "feature/x", Status: "stopped"},
+		{Branch: "main", Status: "running", Sessions: 2},
+	}))
+	assert.NoError(t, err)
+	assert.Equal(t, "BRANCH     STATUS     SESSIONS\nfeature/x  ○ stopped  –\nmain       ● running  2\n", out.String())
 }
